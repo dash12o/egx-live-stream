@@ -5,8 +5,8 @@
 set -uo pipefail
 
 BOARD_URL="${BOARD_URL:-https://egx-pulse.pages.dev/board}"
-START_HHMM="${START_HHMM:-0957}"
-END_HHMM="${END_HHMM:-1431}"
+START_HHMM="${START_HHMM:-}"
+END_HHMM="${END_HHMM:-}"
 TZ_NAME="Africa/Cairo"
 FPS="${FPS:-1}"
 PORT="${CDP_PORT:-9222}"
@@ -22,6 +22,16 @@ fi
 
 now() { TZ=$TZ_NAME date +%H%M; }
 log() { echo "[$(TZ=$TZ_NAME date '+%F %T')] $*"; }
+
+# A manual run (Actions "Run workflow") streams right away for TEST_MINUTES,
+# so the pipeline can be proven without waiting for the session window.
+if [ -z "$START_HHMM" ] && [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
+  START_HHMM=$(now)
+  END_HHMM=$(TZ=$TZ_NAME date -d "+${TEST_MINUTES:-20} minutes" +%H%M)
+  log "manual run: test window $START_HHMM-$END_HHMM"
+fi
+START_HHMM="${START_HHMM:-0957}"
+END_HHMM="${END_HHMM:-1431}"
 
 log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS"
 
