@@ -12,7 +12,7 @@ on:
       end:
         description: "End time, HHMM Cairo"
         required: false
-        default: "1431"
+        default: "1440"
 
 permissions:
   contents: read
@@ -37,5 +37,5 @@ jobs:
         env:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
           START_HHMM: ${{ inputs.start || '0930' }}
-          END_HHMM: ${{ inputs.end || '1431' }}
+          END_HHMM: ${{ inputs.end || '1440' }}
         run: bash run.sh
