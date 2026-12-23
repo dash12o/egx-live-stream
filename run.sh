@@ -37,7 +37,9 @@ END_HHMM="${END_HHMM:-1431}"
 
 # If the 1920x1080 stream layout is present, serve it locally (same origin for
 # the board API) and capture that instead of the public phone board.
-TV_DIR="$(cd "$(dirname "$0")" && pwd)/egx-board-tv"
+ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+TV_DIR="$ROOT_DIR/egx-board-tv"
+[ -f "$TV_DIR/serve.py" ] || TV_DIR="$ROOT_DIR"
 if [ -f "$TV_DIR/serve.py" ] && [ -f "$TV_DIR/board-tv.html" ]; then
   ( cd "$TV_DIR" && python3 serve.py >/tmp/serve.log 2>&1 ) &
   SERVE_PID=$!
