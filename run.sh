@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Stream the EGX board to YouTube over RTMP for the trading session.
+# Waits for the start time (Cairo), keeps a headless Chrome alive, and
+# restarts the capture->ffmpeg pipeline if it ever drops.
+set -uo pipefail
+
+BOARD_URL="${BOARD_URL:-https://egx-pulse.pages.dev/board}"
+START_HHMM="${START_HHMM:-0957}"
+END_HHMM="${END_HHMM:-1431}"
+TZ_NAME="Africa/Cairo"
+FPS="${FPS:-1}"
+PORT="${CDP_PORT:-9222}"
+export CDP_PORT="$PORT"
+
+if [ -n "${DRY_RUN:-}" ]; then
+  RTMP_URL="${DRY_RUN_OUT:-/tmp/dry.flv}"
+  OUT_ARGS=(-f flv "$RTMP_URL")
+else
+  RTMP_URL="rtmp://a.rtmp.youtube.com/live2/${STREAM_KEY:?STREAM_KEY is required}"
+  OUT_ARGS=(-f flv "$RTMP_URL")
+fi
+
+now() { TZ=$TZ_NAME date +%H%M; }
+log() { echo "[$(TZ=$TZ_NAME date '+%F %T')] $*"; }
+
+log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS"
+
+while [ "$(now)" -lt "$START_HHMM" ]; do
+  sleep 20
+done
+if [ "$(now)" -ge "$END_HHMM" ]; then
+  log "started too late ($(now) >= $END_HHMM); nothing to do"
+  exit 0
+fi
+log "window open; launching browser"
+
+launch_chrome() {
+  local bin=""
+  for c in google-chrome google-chrome-stable chromium chromium-browser; do
+    if command -v "$c" >/dev/null 2>&1; then bin="$c"; break; fi
+  done
+  if [ -z "$bin" ]; then log "ERROR: no chrome binary found"; sleep 60; return 1; fi
+  log "chrome: $bin"
+  "$bin" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --mute-audio \
+    --disable-dev-shm-usage --window-size=1920,1080 --force-device-scale-factor=1 \
+    --remote-debugging-port="$PORT" --user-data-dir=/tmp/chrome-profile \
+    about:blank >>/tmp/chrome.log 2>&1
+}
+
+( while :; do launch_chrome; sleep 3; done ) &
+CHROME_LOOP=$!
+trap 'kill $CHROME_LOOP 2>/dev/null; pkill -f capture.mjs 2>/dev/null; exit 0' INT TERM
+
+attempt=0
+while [ "$(now)" -lt "$END_HHMM" ]; do
+  attempt=$((attempt+1))
+  log "pipeline attempt $attempt"
+  node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
+  ffmpeg -hide_banner -loglevel warning \
+    -f image2pipe -framerate "$FPS" -i - \
+    -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 \
+    -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p \
+    -r 30 -g 60 -b:v 2500k -maxrate 3000k -bufsize 6000k \
+    -c:a aac -b:a 128k -ar 44100 -shortest \
+    "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log
+  rc=$?
+  log "pipeline exited rc=$rc; ffmpeg tail: $(tail -2 /tmp/ffmpeg.log | tr '\n' ' ')"
+  if [ -n "${DRY_RUN:-}" ]; then break; fi
+  sleep 5
+done
+
+log "session over; stopping"
+kill "$CHROME_LOOP" 2>/dev/null
+pkill -f capture.mjs 2>/dev/null
+exit 0
