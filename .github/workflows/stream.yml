@@ -1,0 +1,31 @@
+name: egx-live-stream
+
+on:
+  schedule:
+    - cron: "0 7 * * 0-4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: egx-live-stream
+  cancel-in-progress: false
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg and Arabic fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+
+      - name: Stream the board
+        env:
+          STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
+          BOARD_URL: ${{ vars.BOARD_URL }}
+        run: bash run.sh
