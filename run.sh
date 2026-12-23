@@ -78,7 +78,13 @@ trap 'kill $CHROME_LOOP 2>/dev/null; pkill -f capture.mjs 2>/dev/null; exit 0' I
 attempt=0
 while [ "$(now)" -lt "$END_HHMM" ]; do
   attempt=$((attempt+1))
-  log "pipeline attempt $attempt"
+  # Seconds left in the window: ffmpeg stops itself when it runs out, so the
+  # stream always ends on time even though it runs until it is killed.
+  END_S=$(TZ=$TZ_NAME date -d "$(TZ=$TZ_NAME date +%Y-%m-%d) ${END_HHMM:0:2}:${END_HHMM:2:2}" +%s)
+  LEFT=$(( END_S - $(date +%s) ))
+  [ "$LEFT" -lt 10 ] && LEFT=10
+  [ "$LEFT" -gt 20000 ] && LEFT=20000
+  log "pipeline attempt $attempt (limit ${LEFT}s)"
   node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
   ffmpeg -hide_banner -loglevel warning \
     -f image2pipe -framerate "$FPS" -i - \
@@ -86,7 +92,7 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
     -vf "scale=1920:1080:flags=lanczos" \
     -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p \
     -r 30 -g 60 -b:v 2500k -maxrate 3000k -bufsize 6000k \
-    -c:a aac -b:a 128k -ar 44100 -shortest \
+    -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
     "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log
   rc=$?
   log "pipeline exited rc=$rc; ffmpeg tail: $(tail -2 /tmp/ffmpeg.log | tr '\n' ' ')"
