@@ -43,7 +43,7 @@ TV_DIR="$ROOT_DIR/egx-board-tv"
 if [ -f "$TV_DIR/serve.py" ] && [ -f "$TV_DIR/board-tv.html" ]; then
   ( cd "$TV_DIR" && python3 serve.py >/tmp/serve.log 2>&1 ) &
   SERVE_PID=$!
-  BOARD_URL="${BOARD_URL:-http://127.0.0.1:8765/}"
+  BOARD_URL="http://127.0.0.1:8765/"
   log "tv layout: serving $TV_DIR on 127.0.0.1:8765"
 fi
 
@@ -82,8 +82,8 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
   node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
   ffmpeg -hide_banner -loglevel warning \
     -f image2pipe -framerate "$FPS" -i - \
+    -f lavfi -i anullsrc \
     -vf "scale=1920:1080:flags=lanczos" \
-    -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 \
     -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p \
     -r 30 -g 60 -b:v 2500k -maxrate 3000k -bufsize 6000k \
     -c:a aac -b:a 128k -ar 44100 -shortest \
