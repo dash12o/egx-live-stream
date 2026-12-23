@@ -8,7 +8,7 @@ on:
       start:
         description: "Start time, HHMM Cairo"
         required: false
-        default: "0957"
+        default: "0930"
       end:
         description: "End time, HHMM Cairo"
         required: false
@@ -36,7 +36,6 @@ jobs:
       - name: Stream the board
         env:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          BOARD_URL: ${{ vars.BOARD_URL }}
-          START_HHMM: ${{ inputs.start || '0957' }}
+          START_HHMM: ${{ inputs.start || '0930' }}
           END_HHMM: ${{ inputs.end || '1431' }}
         run: bash run.sh
