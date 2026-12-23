@@ -33,7 +33,7 @@ if [ -z "$START_HHMM" ] && [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; t
   log "manual run: test window $START_HHMM-$END_HHMM"
 fi
 START_HHMM="${START_HHMM:-0930}"
-END_HHMM="${END_HHMM:-1431}"
+END_HHMM="${END_HHMM:-1440}"
 
 # If the 1920x1080 stream layout is present, serve it locally (same origin for
 # the board API) and capture that instead of the public phone board.
