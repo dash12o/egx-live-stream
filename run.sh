@@ -9,6 +9,8 @@ START_HHMM="${START_HHMM:-}"
 END_HHMM="${END_HHMM:-}"
 TZ_NAME="Africa/Cairo"
 FPS="${FPS:-1}"
+DPR="${DPR:-2}"
+export DPR
 PORT="${CDP_PORT:-9222}"
 export CDP_PORT="$PORT"
 
@@ -30,10 +32,20 @@ if [ -z "$START_HHMM" ] && [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; t
   END_HHMM=$(TZ=$TZ_NAME date -d "+${TEST_MINUTES:-20} minutes" +%H%M)
   log "manual run: test window $START_HHMM-$END_HHMM"
 fi
-START_HHMM="${START_HHMM:-0957}"
+START_HHMM="${START_HHMM:-0930}"
 END_HHMM="${END_HHMM:-1431}"
 
-log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS"
+# If the 1920x1080 stream layout is present, serve it locally (same origin for
+# the board API) and capture that instead of the public phone board.
+TV_DIR="$(cd "$(dirname "$0")" && pwd)/egx-board-tv"
+if [ -f "$TV_DIR/serve.py" ] && [ -f "$TV_DIR/board-tv.html" ]; then
+  ( cd "$TV_DIR" && python3 serve.py >/tmp/serve.log 2>&1 ) &
+  SERVE_PID=$!
+  BOARD_URL="${BOARD_URL:-http://127.0.0.1:8765/}"
+  log "tv layout: serving $TV_DIR on 127.0.0.1:8765"
+fi
+
+log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS dpr=$DPR url=$BOARD_URL"
 
 while [ "$(now)" -lt "$START_HHMM" ]; do
   sleep 20
@@ -68,6 +80,7 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
   node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
   ffmpeg -hide_banner -loglevel warning \
     -f image2pipe -framerate "$FPS" -i - \
+    -vf "scale=1920:1080:flags=lanczos" \
     -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 \
     -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p \
     -r 30 -g 60 -b:v 2500k -maxrate 3000k -bufsize 6000k \

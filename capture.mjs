@@ -6,6 +6,7 @@ const fps = Number(process.argv[3] || 3);
 const W = Number(process.argv[4] || 1920);
 const H = Number(process.argv[5] || 1080);
 const PORT = process.env.CDP_PORT || 9222;
+const DPR = Number(process.env.DPR || 1);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -55,12 +56,12 @@ await new Promise((res, rej) => {
 
 await send('Page.enable');
 await send('Runtime.enable');
-await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
 await send('Page.navigate', { url });
 await sleep(6000); // let the app boot and fetch prices
 // Re-assert the viewport after navigation: the page's own viewport meta can
 // otherwise shrink the captured surface.
-await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
 await sleep(1500);
 
 // Refresh the page periodically so a stuck tab never freezes the stream.
