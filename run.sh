@@ -9,7 +9,7 @@ START_HHMM="${START_HHMM:-}"
 END_HHMM="${END_HHMM:-}"
 TZ_NAME="Africa/Cairo"
 FPS="${FPS:-10}"
-DPR="${DPR:-1.5}"
+DPR="${DPR:-1}"
 export DPR
 PORT="${CDP_PORT:-9222}"
 export CDP_PORT="$PORT"
