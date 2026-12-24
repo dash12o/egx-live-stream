@@ -23,7 +23,7 @@ jobs:
           n="$(printf '%s' "$runs" | jq --arg d "$today" '[.[] | select(.createdAt | startswith($d))] | length')"
           echo "stream.yml runs created on $today: $n"
           if [ "$n" -eq 0 ]; then
-            gh workflow run stream.yml --repo "$GITHUB_REPOSITORY" -f start=0900 -f end=1200
+            gh workflow run stream.yml --repo "$GITHUB_REPOSITORY" -f start=0900 -f end=1440
             echo "dispatched stream.yml for $today"
             {
               echo "### stream-watchdog: DISPATCHED"
