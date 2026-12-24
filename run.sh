@@ -36,19 +36,47 @@ if [ -z "$START_HHMM" ] && [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; t
   log "manual run: test window $START_HHMM-$END_HHMM"
 fi
 START_HHMM="${START_HHMM:-0900}"
-END_HHMM="${END_HHMM:-1500}"
+END_HHMM="${END_HHMM:-1440}"
 
 # If the 1920x1080 stream layout is present, serve it locally (same origin for
 # the board API) and capture that instead of the public phone board.
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TV_DIR="$ROOT_DIR/egx-board-tv"
 [ -f "$TV_DIR/serve.py" ] || TV_DIR="$ROOT_DIR"
+API_BASE="https://egx-pulse.pages.dev"
 if [ -f "$TV_DIR/serve.py" ] && [ -f "$TV_DIR/board-tv.html" ]; then
   ( cd "$TV_DIR" && python3 serve.py >/tmp/serve.log 2>&1 ) &
   SERVE_PID=$!
   BOARD_URL="http://127.0.0.1:8765/"
+  API_BASE="http://127.0.0.1:8765"
   log "tv layout: serving $TV_DIR on 127.0.0.1:8765"
 fi
+
+# Before capturing anything, ask the feed which session it is serving. On a
+# market holiday the upstream keeps serving the previous session, so the board
+# would sit frozen on the last close for hours on a public channel. Positive
+# evidence of a stale session stands the day down; a feed that will not answer
+# does not, because a network blip must not cost a real trading day.
+feed_session_ok() {
+  local today sess json i
+  today="$(TZ=$TZ_NAME date +%F)"
+  for i in 1 2 3 4 5; do
+    json="$(curl -s -m 20 "$API_BASE/api/tick?symbols=COMI&idx=1&v=0" 2>/dev/null || true)"
+    sess="$(printf '%s' "$json" | jq -r '.idx[0].sess // empty' 2>/dev/null || true)"
+    if [ -n "$sess" ]; then
+      if [ "$sess" = "$today" ]; then
+        log "feed session is today ($sess); capturing"
+        return 0
+      fi
+      log "feed session is $sess but today is $today: market looks closed - standing down"
+      return 1
+    fi
+    log "feed session unreadable (try $i); waiting 30s"
+    sleep 30
+  done
+  log "feed session still unreadable after 5 tries; capturing anyway"
+  return 0
+}
 
 log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS dpr=$DPR url=$BOARD_URL stall=${STALL_SECS}s"
 
@@ -59,7 +87,13 @@ if [ "$(now)" -ge "$END_HHMM" ]; then
   log "started too late ($(now) >= $END_HHMM); nothing to do"
   exit 0
 fi
-log "window open; launching browser"
+log "window open; checking the feed session"
+if ! feed_session_ok; then
+  log "session over; stopping"
+  kill "$CHROME_LOOP" 2>/dev/null
+  exit 0
+fi
+log "launching browser"
 
 launch_chrome() {
   local bin=""
