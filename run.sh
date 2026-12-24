@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Stream the EGX board to YouTube over RTMP for the trading session.
 # Waits for the start time (Cairo), keeps a headless Chrome alive, and
-# restarts the capture->ffmpeg pipeline if it ever drops.
+# restarts the capture->ffmpeg pipeline if it drops OR if it stalls.
 set -uo pipefail
 
 BOARD_URL="${BOARD_URL:-https://egx-pulse.pages.dev/board}"
 START_HHMM="${START_HHMM:-}"
 END_HHMM="${END_HHMM:-}"
 TZ_NAME="Africa/Cairo"
-FPS="${FPS:-10}"
+FPS="${FPS:-4}"
 DPR="${DPR:-1}"
-export DPR
+BEAT="${BEAT_FILE:-/tmp/frame.beat}"
+STALL_SECS="${STALL_SECS:-20}"
+STARTUP_GRACE="${STARTUP_GRACE:-75}"
+export DPR BEAT_FILE="$BEAT"
 PORT="${CDP_PORT:-9222}"
 export CDP_PORT="$PORT"
 
@@ -47,7 +50,7 @@ if [ -f "$TV_DIR/serve.py" ] && [ -f "$TV_DIR/board-tv.html" ]; then
   log "tv layout: serving $TV_DIR on 127.0.0.1:8765"
 fi
 
-log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS dpr=$DPR url=$BOARD_URL"
+log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS dpr=$DPR url=$BOARD_URL stall=${STALL_SECS}s"
 
 while [ "$(now)" -lt "$START_HHMM" ]; do
   sleep 20
@@ -75,6 +78,25 @@ launch_chrome() {
 CHROME_LOOP=$!
 trap 'kill $CHROME_LOOP 2>/dev/null; pkill -f capture.mjs 2>/dev/null; exit 0' INT TERM
 
+# Diagnostics from the last attempt, printed so the Actions log carries the
+# reason the pipeline died instead of losing it with the runner.
+show_tails() {
+  log "capture tail: $(tail -6 /tmp/capture.log 2>/dev/null | tr '\n' ' ')"
+  log "ffmpeg  tail: $(tail -4 /tmp/ffmpeg.log 2>/dev/null | tr '\n' ' ')"
+}
+
+# Seconds since the last good frame. Before the first frame ever lands there
+# is no beat file, so measure from the attempt's start instead: Chrome and the
+# first page load legitimately take tens of seconds and must not be mistaken
+# for a stall.
+beat_age() {
+  if [ -f "$BEAT" ]; then
+    echo $(( $(date +%s) - $(stat -c %Y "$BEAT" 2>/dev/null || echo 0) ))
+  else
+    echo $(( $(date +%s) - ${ATTEMPT_START:-$(date +%s)} ))
+  fi
+}
+
 attempt=0
 while [ "$(now)" -lt "$END_HHMM" ]; do
   attempt=$((attempt+1))
@@ -85,6 +107,8 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
   [ "$LEFT" -lt 10 ] && LEFT=10
   [ "$LEFT" -gt 20000 ] && LEFT=20000
   log "pipeline attempt $attempt (limit ${LEFT}s)"
+  rm -f "$BEAT"
+  ATTEMPT_START=$(date +%s)
   node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
   ffmpeg -hide_banner -loglevel warning \
     -f image2pipe -framerate "$FPS" -i - \
@@ -93,9 +117,37 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
     -c:v libx264 -preset veryfast -pix_fmt yuv420p \
     -r 25 -g 50 -b:v 3500k -maxrate 4000k -bufsize 8000k \
     -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
-    "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log
+    "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log &
+  PIPE_PID=$!
+
+  # Frame watchdog: capture.mjs touches $BEAT on every good frame. If the
+  # heartbeat goes quiet the pipeline is wedged (a hung screenshot used to
+  # freeze the picture for hours while everything still looked alive), so kill
+  # it and let the loop above start a fresh one.
+  (
+    while kill -0 "$PIPE_PID" 2>/dev/null; do
+      sleep 5
+      kill -0 "$PIPE_PID" 2>/dev/null || break
+      age=$(beat_age)
+      elapsed=$(( $(date +%s) - ATTEMPT_START ))
+      limit=$STALL_SECS
+      if [ ! -f "$BEAT" ]; then limit=$STARTUP_GRACE; fi
+      if [ "$age" -gt "$limit" ]; then
+        log "watchdog: no new frame for ${age}s (limit ${limit}s, attempt ${elapsed}s old); restarting pipeline"
+        show_tails
+        pkill -f capture.mjs 2>/dev/null
+        pkill -x ffmpeg 2>/dev/null
+        break
+      fi
+    done
+  ) &
+  WD_PID=$!
+
+  wait "$PIPE_PID"
   rc=$?
-  log "pipeline exited rc=$rc; ffmpeg tail: $(tail -2 /tmp/ffmpeg.log | tr '\n' ' ')"
+  kill "$WD_PID" 2>/dev/null
+  log "pipeline exited rc=$rc after $(( $(date +%s) - ATTEMPT_START ))s"
+  show_tails
   if [ -n "${DRY_RUN:-}" ]; then break; fi
   sleep 5
 done
