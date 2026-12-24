@@ -2,7 +2,7 @@ name: stream-watchdog
 
 on:
   schedule:
-    - cron: "35 7 * * 0-4"
+    - cron: "20 7 * * 0-4"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
           n="$(printf '%s' "$runs" | jq --arg d "$today" '[.[] | select(.createdAt | startswith($d))] | length')"
           echo "stream.yml runs created on $today: $n"
           if [ "$n" -eq 0 ]; then
-            gh workflow run stream.yml --repo "$GITHUB_REPOSITORY" -f start=0930 -f end=1440
+            gh workflow run stream.yml --repo "$GITHUB_REPOSITORY" -f start=0900 -f end=1200
             echo "dispatched stream.yml for $today"
             {
               echo "### stream-watchdog: DISPATCHED"
