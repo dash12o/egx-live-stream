@@ -25,6 +25,17 @@ jobs:
           if [ "$n" -eq 0 ]; then
             gh workflow run stream.yml --repo "$GITHUB_REPOSITORY" -f start=0930 -f end=1440
             echo "dispatched stream.yml for $today"
+            {
+              echo "### stream-watchdog: DISPATCHED"
+              echo ""
+              echo "No stream.yml run existed for $today (UTC), so one was dispatched at $(date -u +%H:%MZ)."
+              echo "If a stream was already live, this is a duplicate start and needs a look."
+            } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "a stream.yml run already exists today; nothing to do"
+            {
+              echo "### stream-watchdog: nothing to do"
+              echo ""
+              echo "$n stream.yml run(s) already created on $today (UTC); no dispatch."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
