@@ -1,9 +1,12 @@
 name: egx-live-stream
 
 # Trading days only: Sunday to Thursday, 09:00-15:00 Cairo.
-# A GitHub-hosted job is killed at 6 hours, and the window is exactly 6 hours,
-# so the day is split into two chained jobs with a handover at 12:00 Cairo.
-# Both reconnect the same stream key, which keeps the same broadcast alive.
+# A GitHub-hosted job is killed at 6 hours and the window is exactly 6 hours,
+# so the day is split into two chained jobs. The handover is at 14:40 Cairo:
+# the closing auction runs 14:15-14:30 (trade-at-last 14:25-14:30) and the
+# official closing prices print just after, so the only frozen frame of the
+# day lands after the market has stopped moving. Both jobs reconnect the same
+# stream key, which keeps the same broadcast alive.
 
 on:
   schedule:
@@ -17,7 +20,7 @@ on:
       end:
         description: "First half end, HHMM Cairo"
         required: false
-        default: "1200"
+        default: "1440"
       dry:
         description: "Dry run: capture only, write to a file instead of YouTube"
         required: false
@@ -67,7 +70,7 @@ jobs:
     needs: pre
     if: needs.pre.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
 
@@ -91,7 +94,7 @@ jobs:
         env:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
           START_HHMM: ${{ inputs.start || '0900' }}
-          END_HHMM: ${{ inputs.end || '1200' }}
+          END_HHMM: ${{ inputs.end || '1440' }}
           DRY_RUN: ${{ inputs.dry == 'true' && '1' || '' }}
         run: bash run.sh
 
@@ -99,7 +102,7 @@ jobs:
     needs: [pre, first-half]
     if: always() && needs.pre.outputs.skip != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -122,7 +125,7 @@ jobs:
       - name: Stream the board (second half)
         env:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          START_HHMM: "1200"
+          START_HHMM: "1440"
           END_HHMM: "1500"
           DRY_RUN: ${{ inputs.dry == 'true' && '1' || '' }}
         run: bash run.sh
