@@ -1,30 +1,23 @@
 name: egx-live-stream
 
-# Trading days only: Sunday to Thursday, 09:00-15:00 Cairo.
-# A GitHub-hosted job is killed at 6 hours and the window is exactly 6 hours,
-# so the day is split into two chained jobs. The handover is at 14:40 Cairo:
-# the closing auction runs 14:15-14:30 (trade-at-last 14:25-14:30) and the
-# official closing prices print just after, so the only frozen frame of the
-# day lands after the market has stopped moving. Both jobs reconnect the same
-# stream key, which keeps the same broadcast alive.
+# Trading days only: Sunday to Thursday, 09:20-15:00 Cairo in one job.
+# The window is 5h40m, which leaves real margin under the 6-hour cap that
+# GitHub puts on a hosted job, so the session is never split and the stream
+# is never broken in the middle.
 
 on:
   schedule:
-    - cron: "5 7 * * 0-4"
+    - cron: "15 7 * * 0-4"
   workflow_dispatch:
     inputs:
       start:
-        description: "First half start, HHMM Cairo"
+        description: "Start time, HHMM Cairo"
         required: false
-        default: "0900"
+        default: "0920"
       end:
-        description: "First half end, HHMM Cairo"
+        description: "End time, HHMM Cairo"
         required: false
-        default: "1440"
-      dry:
-        description: "Dry run: capture only, write to a file instead of YouTube"
-        required: false
-        default: "false"
+        default: "1500"
 
 permissions:
   contents: read
@@ -35,11 +28,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  pre:
+  stream:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      skip: ${{ steps.dup.outputs.skip }}
+    timeout-minutes: 355
     steps:
       - name: Stand down if another stream run for today is already active
         id: dup
@@ -66,15 +57,11 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-  first-half:
-    needs: pre
-    if: needs.pre.outputs.skip != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 355
-    steps:
       - uses: actions/checkout@v4
+        if: steps.dup.outputs.skip != 'true'
 
       - name: Install ffmpeg and Arabic fonts
+        if: steps.dup.outputs.skip != 'true'
         timeout-minutes: 4
         run: |
           set -x
@@ -90,42 +77,10 @@ jobs:
           ffmpeg -version | head -1
           fc-list 2>/dev/null | grep -ci 'noto' || echo "no noto fonts"
 
-      - name: Stream the board (first half)
+      - name: Stream the board
+        if: steps.dup.outputs.skip != 'true'
         env:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          START_HHMM: ${{ inputs.start || '0900' }}
-          END_HHMM: ${{ inputs.end || '1440' }}
-          DRY_RUN: ${{ inputs.dry == 'true' && '1' || '' }}
-        run: bash run.sh
-
-  second-half:
-    needs: [pre, first-half]
-    if: always() && needs.pre.outputs.skip != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install ffmpeg and Arabic fonts
-        timeout-minutes: 4
-        run: |
-          set -x
-          sudo apt-get update -qq -o Acquire::http::Timeout=15 -o Acquire::Retries=1 || true
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-core \
-            -o Acquire::http::Timeout=15 -o Acquire::Retries=1 || true
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            echo "apt did not deliver ffmpeg; using a static build"
-            curl -sL --max-time 90 -o /tmp/ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
-            mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
-            sudo cp /tmp/ff/ffmpeg /usr/local/bin/ffmpeg && sudo chmod +x /usr/local/bin/ffmpeg
-          fi
-          ffmpeg -version | head -1
-          fc-list 2>/dev/null | grep -ci 'noto' || echo "no noto fonts"
-
-      - name: Stream the board (second half)
-        env:
-          STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          START_HHMM: "1440"
-          END_HHMM: "1500"
-          DRY_RUN: ${{ inputs.dry == 'true' && '1' || '' }}
+          START_HHMM: ${{ inputs.start || '0920' }}
+          END_HHMM: ${{ inputs.end || '1500' }}
         run: bash run.sh
