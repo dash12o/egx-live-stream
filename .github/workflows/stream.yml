@@ -1,30 +1,69 @@
 name: egx-live-stream
 
+# Trading days only: Sunday to Thursday, 09:00-15:00 Cairo.
+# A GitHub-hosted job is killed at 6 hours, and the window is exactly 6 hours,
+# so the day is split into two chained jobs with a handover at 12:00 Cairo.
+# Both reconnect the same stream key, which keeps the same broadcast alive.
+
 on:
   schedule:
-    - cron: "0 7 * * 0-4"
+    - cron: "5 7 * * 0-4"
   workflow_dispatch:
     inputs:
       start:
-        description: "Start time, HHMM Cairo"
+        description: "First half start, HHMM Cairo"
         required: false
-        default: "0930"
+        default: "0900"
       end:
-        description: "End time, HHMM Cairo"
+        description: "First half end, HHMM Cairo"
         required: false
-        default: "1440"
+        default: "1200"
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: egx-live-stream
   cancel-in-progress: false
 
 jobs:
-  stream:
+  pre:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 10
+    outputs:
+      skip: ${{ steps.dup.outputs.skip }}
+    steps:
+      - name: Stand down if another stream run for today is already active
+        id: dup
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          today="$(date -u +%Y-%m-%d)"
+          others="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow stream.yml --limit 40 \
+                     --json databaseId,createdAt,status \
+                   | jq --arg d "$today" --arg me "$GITHUB_RUN_ID" \
+                     '[.[] | select(.createdAt|startswith($d))
+                          | select((.databaseId|tostring) != $me)
+                          | select(.status=="in_progress" or .status=="queued")] | length')"
+          echo "other active stream runs today: $others"
+          if [ "$others" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "### stream: stood down"
+              echo ""
+              echo "Another stream run is already active for $today, so this one did nothing."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  first-half:
+    needs: pre
+    if: needs.pre.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
 
@@ -44,9 +83,40 @@ jobs:
           ffmpeg -version | head -1
           fc-list 2>/dev/null | grep -ci 'noto' || echo "no noto fonts"
 
-      - name: Stream the board
+      - name: Stream the board (first half)
         env:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          START_HHMM: ${{ inputs.start || '0930' }}
-          END_HHMM: ${{ inputs.end || '1440' }}
+          START_HHMM: ${{ inputs.start || '0900' }}
+          END_HHMM: ${{ inputs.end || '1200' }}
+        run: bash run.sh
+
+  second-half:
+    needs: [pre, first-half]
+    if: always() && needs.pre.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg and Arabic fonts
+        timeout-minutes: 4
+        run: |
+          set -x
+          sudo apt-get update -qq -o Acquire::http::Timeout=15 -o Acquire::Retries=1 || true
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-core \
+            -o Acquire::http::Timeout=15 -o Acquire::Retries=1 || true
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            echo "apt did not deliver ffmpeg; using a static build"
+            curl -sL --max-time 90 -o /tmp/ff.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
+            mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+            sudo cp /tmp/ff/ffmpeg /usr/local/bin/ffmpeg && sudo chmod +x /usr/local/bin/ffmpeg
+          fi
+          ffmpeg -version | head -1
+          fc-list 2>/dev/null | grep -ci 'noto' || echo "no noto fonts"
+
+      - name: Stream the board (second half)
+        env:
+          STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
+          START_HHMM: "1200"
+          END_HHMM: "1500"
         run: bash run.sh
