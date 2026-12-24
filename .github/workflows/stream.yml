@@ -18,6 +18,10 @@ on:
         description: "First half end, HHMM Cairo"
         required: false
         default: "1200"
+      dry:
+        description: "Dry run: capture only, write to a file instead of YouTube"
+        required: false
+        default: "false"
 
 permissions:
   contents: read
@@ -88,6 +92,7 @@ jobs:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
           START_HHMM: ${{ inputs.start || '0900' }}
           END_HHMM: ${{ inputs.end || '1200' }}
+          DRY_RUN: ${{ inputs.dry == 'true' && '1' || '' }}
         run: bash run.sh
 
   second-half:
@@ -119,4 +124,5 @@ jobs:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
           START_HHMM: "1200"
           END_HHMM: "1500"
+          DRY_RUN: ${{ inputs.dry == 'true' && '1' || '' }}
         run: bash run.sh
