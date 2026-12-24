@@ -2,7 +2,7 @@ name: stream-watchdog
 
 on:
   schedule:
-    - cron: "20 7 * * 0-4"
+    - cron: "35 7 * * 0-4"
   workflow_dispatch:
 
 permissions:
