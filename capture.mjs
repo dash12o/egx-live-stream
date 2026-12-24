@@ -1,6 +1,10 @@
 // Capture a web page as a steady JPEG stream on stdout, for piping into ffmpeg.
 // Usage: node capture.mjs <pageUrl> [fps] [width] [height]
 // Talks Chrome DevTools Protocol over the built-in WebSocket (no npm deps).
+import fs from 'node:fs';
+const BEAT = process.env.BEAT_FILE || '/tmp/frame.beat';
+const CAPTURE_TIMEOUT_MS = Number(process.env.CAPTURE_TIMEOUT_MS || 5000);
+
 const url = process.argv[2] || 'https://egx-pulse.pages.dev/board';
 const fps = Number(process.argv[3] || 3);
 const W = Number(process.argv[4] || 1920);
@@ -9,6 +13,22 @@ const PORT = process.env.CDP_PORT || 9222;
 const DPR = Number(process.env.DPR || 1);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// A screenshot that never settles used to freeze the stream forever: the
+// write loop kept re-sending the last frame, so the RTMP feed stayed up
+// showing an old picture and nothing ever exited. Every CDP call now has a
+// deadline, and a blown deadline is fatal so run.sh restarts the pipeline.
+function withTimeout(promise, ms, label) {
+  let t;
+  const guard = new Promise((_, reject) => {
+    t = setTimeout(() => reject(new Error(label + ' timed out after ' + ms + 'ms')), ms);
+  });
+  return Promise.race([promise, guard]).finally(() => clearTimeout(t));
+}
+
+function beat() {
+  try { fs.writeFileSync(BEAT, String(Date.now())); } catch (e) { /* beat is best effort */ }
+}
 
 async function findTarget() {
   for (let i = 0; i < 60; i++) {
@@ -66,7 +86,7 @@ await sleep(1500);
 
 // Refresh the page periodically so a stuck tab never freezes the stream.
 setInterval(() => {
-  send('Page.reload', { ignoreCache: false }).catch(() => {});
+  withTimeout(send('Page.reload', { ignoreCache: false }), 8000, 'Page.reload').catch((e) => process.stderr.write('reload: ' + e.message + '\n'));
 }, 20 * 60 * 1000);
 
 ws.addEventListener('close', () => {
@@ -82,18 +102,27 @@ let latest = null;
 let captures = 0;
 let written = 0;
 
+let captureErrors = 0;
+
 async function captureLoop() {
   while (true) {
     try {
-      const shot = await send('Page.captureScreenshot', {
+      const shot = await withTimeout(send('Page.captureScreenshot', {
         format: 'jpeg', quality: 60, fromSurface: true, captureBeyondViewport: false,
-      });
+      }), CAPTURE_TIMEOUT_MS, 'Page.captureScreenshot');
       latest = Buffer.from(shot.data, 'base64');
       captures++;
+      captureErrors = 0;
+      beat();
       if (captures % 60 === 0) process.stderr.write(`captured=${captures} written=${written}\n`);
       await sleep(Math.max(80, Math.round(1000 / fps)));
     } catch (e) {
-      process.stderr.write('capture error: ' + e.message + '\n');
+      captureErrors++;
+      process.stderr.write(`capture error (${captureErrors}): ${e.message}\n`);
+      // One hung screenshot is enough to stop the picture; exit so run.sh
+      // restarts Chrome and the pipeline instead of limping on a dead tab.
+      if (/timed out/.test(e.message)) { process.stderr.write('CAPTURE_TIMEOUT\n'); process.exit(5); }
+      if (captureErrors >= 5) { process.stderr.write('CAPTURE_ERRORS\n'); process.exit(6); }
       await sleep(500);
     }
   }
