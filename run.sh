@@ -8,8 +8,8 @@ BOARD_URL="${BOARD_URL:-https://egx-pulse.pages.dev/board}"
 START_HHMM="${START_HHMM:-}"
 END_HHMM="${END_HHMM:-}"
 TZ_NAME="Africa/Cairo"
-FPS="${FPS:-1}"
-DPR="${DPR:-2}"
+FPS="${FPS:-10}"
+DPR="${DPR:-1.5}"
 export DPR
 PORT="${CDP_PORT:-9222}"
 export CDP_PORT="$PORT"
@@ -90,8 +90,8 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
     -f image2pipe -framerate "$FPS" -i - \
     -f lavfi -i anullsrc \
     -vf "scale=1920:1080:flags=lanczos" \
-    -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p \
-    -r 30 -g 60 -b:v 2500k -maxrate 3000k -bufsize 6000k \
+    -c:v libx264 -preset veryfast -pix_fmt yuv420p \
+    -r 25 -g 50 -b:v 3500k -maxrate 4000k -bufsize 8000k \
     -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
     "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log
   rc=$?
