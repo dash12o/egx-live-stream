@@ -243,19 +243,19 @@ function poll(){
   });
 }
 function depthSweep(){
-  var syms=ROWS.map(function(r){return r.t}), parts=[], SL=90;
+  var syms=ROWS.map(function(r){return r.t}), parts=[], SL=130;
   for(var i=0;i<syms.length;i+=SL) parts.push(syms.slice(i,i+SL));
   Promise.all(parts.map(function(p){
     return fetch('/api/live?symbols='+encodeURIComponent(p.join(',')),{cache:'no-store'})
       .then(function(r){ if(!r.ok) return null; return r.json(); }).catch(function(){ return null; });
   })).then(function(res){
     for(var i=0;i<res.length;i++){ var j=res[i]; if(j&&j.rows&&j.rows.length) paint(j.rows); }
-    setTimeout(depthSweep, isOpen()?3000:15000);
+    setTimeout(depthSweep, isOpen()?1500:5000);
   }).catch(function(){ setTimeout(depthSweep, 6000); });
 }
 function dbg(){}
 function primeDepth(){
-  var syms=ROWS.map(function(r){return r.t}), parts=[], SL=90;
+  var syms=ROWS.map(function(r){return r.t}), parts=[], SL=130;
   for(var i=0;i<syms.length;i+=SL) parts.push(syms.slice(i,i+SL));
   Promise.all(parts.map(function(p){
     return fetch('/api/depthcache?symbols='+encodeURIComponent(p.join(',')),{cache:'no-store'})
