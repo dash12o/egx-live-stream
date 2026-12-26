@@ -78,39 +78,44 @@ feed_session_ok() {
   return 0
 }
 
-log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS dpr=$DPR url=$BOARD_URL stall=${STALL_SECS}s"
-
-while [ "$(now)" -lt "$START_HHMM" ]; do
-  sleep 20
-done
-if [ "$(now)" -ge "$END_HHMM" ]; then
-  log "started too late ($(now) >= $END_HHMM); nothing to do"
-  exit 0
-fi
-log "window open; checking the feed session"
-if ! feed_session_ok; then
-  log "session over; stopping"
-  kill "$CHROME_LOOP" 2>/dev/null
-  exit 0
-fi
-log "launching browser"
-
 launch_chrome() {
   local bin=""
   for c in google-chrome google-chrome-stable chromium chromium-browser; do
     if command -v "$c" >/dev/null 2>&1; then bin="$c"; break; fi
   done
   if [ -z "$bin" ]; then log "ERROR: no chrome binary found"; sleep 60; return 1; fi
-  log "chrome: $bin"
+  log "chrome: $bin (pre-warm)"
   "$bin" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --mute-audio \
     --disable-dev-shm-usage --window-size=1920,1080 --force-device-scale-factor=1 \
     --remote-debugging-port="$PORT" --user-data-dir=/tmp/chrome-profile \
-    about:blank >>/tmp/chrome.log 2>&1
+    "$BOARD_URL" >>/tmp/chrome.log 2>&1
 }
 
 ( while :; do launch_chrome; sleep 3; done ) &
 CHROME_LOOP=$!
 trap 'kill $CHROME_LOOP 2>/dev/null; pkill -f capture.mjs 2>/dev/null; exit 0' INT TERM
+
+log "start; now=$(now) window=$START_HHMM-$END_HHMM fps=$FPS dpr=$DPR url=$BOARD_URL stall=${STALL_SECS}s"
+
+# Wait to the second, not in 20s steps: a 20s poll used to let the first frame
+# land up to 19s after the window opened.
+while [ "$(now)" -lt "$START_HHMM" ]; do
+  now_s=$(date +%s)
+  target_s=$(TZ=$TZ_NAME date -d "$(TZ=$TZ_NAME date +%F) ${START_HHMM:0:2}:${START_HHMM:2:2}:00" +%s)
+  left=$(( target_s - now_s ))
+  if [ "$left" -gt 25 ]; then sleep 20; else sleep 1; fi
+done
+if [ "$(now)" -ge "$END_HHMM" ]; then
+  log "started too late ($(now) >= $END_HHMM); nothing to do"
+  exit 0
+fi
+log "window open; checking the feed session (page is pre-warmed)"
+if ! feed_session_ok; then
+  log "session over; stopping"
+  kill "$CHROME_LOOP" 2>/dev/null
+  exit 0
+fi
+
 
 # Diagnostics from the last attempt, printed so the Actions log carries the
 # reason the pipeline died instead of losing it with the runner.
@@ -143,7 +148,7 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
   log "pipeline attempt $attempt (limit ${LEFT}s)"
   rm -f "$BEAT"
   ATTEMPT_START=$(date +%s)
-  node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
+  SKIP_NAV=1 node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
   ffmpeg -hide_banner -loglevel warning \
     -f image2pipe -framerate "$FPS" -i - \
     -f lavfi -i anullsrc \
