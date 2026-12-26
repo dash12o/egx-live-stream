@@ -19,6 +19,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 #app{height:100%;display:flex;flex-direction:column;padding:0 2px}
 .bar{display:flex;gap:7px;align-items:baseline;padding:0 2px 1px;font-size:9px;color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums;direction:ltr;justify-content:flex-start;white-space:nowrap;overflow:hidden}
 .bar b{color:var(--txt);font-weight:700}
+.bar .iv{color:#FFD24A;font-weight:700}
 .bar .u{color:var(--up)}.bar .d{color:var(--dn)}
 .cols{flex:1 1 auto;display:flex;flex-direction:row;min-height:0;gap:2px}
 .blk{flex:1 1 0;min-width:0;display:grid;align-content:start;border-left:1px solid var(--line2);overflow:hidden}
@@ -216,11 +217,16 @@ function paintIdx(list){
   var h='<b>EGX Pulse</b><span>'+ROWS.length+' سهم متداول</span>';
   list.slice(0,3).forEach(function(x){
     var cls=(x.ch>0)?'u':(x.ch<0?'d':'');
-    h+='<span>'+esc(x.k)+' <b>'+Number(x.v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</b> <span class="'+cls+'">'+(x.ch>0?'+':'')+Number(x.ch).toFixed(2)+'%</span></span>';
+    h+='<span>'+esc(x.k)+' <b>'+Number(x.v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</b> <span class="'+cls+'">'+(x.ch>0?'+':'')+Number(x.ch).toFixed(2)+'%</span>';
+    if(x.k==='EGX30'||x.k==='EGX70') h+=' <span class="iv" data-k="'+esc(x.k)+'">'+idxValText(x.k)+'</span>';
+    h+='</span>';
   });
   document.getElementById('bar').innerHTML=h;
+  paintIdxVal();
 }
-var VALS={}, QSEEN={}, QMS_OPEN=2000, QMS_CLOSED=60000;
+var M30=["ORAS", "ETEL", "COMI", "CCAP", "TMGH", "GBCO", "ISPH", "ABUK", "HRHO", "MFPC", "SKPC", "FWRY", "AMOC", "ORHD", "PHDC", "EAST", "RAYA", "JUFO", "BTFH", "HELI", "VLMRA", "EGAL", "EFID", "CLHO", "EFIH", "ADIB", "MCQE", "ALCN", "RMDA", "EMFD", "VLMR"];
+var M70=["MPCO", "MTIE", "MPCI", "POUL", "ARCC", "ARAB", "AMER", "TAQA", "NIPH", "ORWE", "ZMID", "ETRS", "NCCW", "KABO", "HDBK", "AIFI", "BONY", "OIH", "CSAG", "ATQA", "AMIA", "SVCE", "ELSH", "SCEM", "ISMA", "OCDI", "ZEOT", "PHAR", "ATLC", "SDTI", "GOUR", "SWDY", "EGTS", "COSG", "OFH", "MBSC", "AIDC", "AIHC", "EHDR", "MCRO", "ELEC", "MASR", "SIPC", "IEEC", "ICFC", "EGCH", "ASCM", "LCSW", "UEGC", "IDRE", "ASPI", "MPRC", "MEPA", "PRDC", "DSCW", "PRCL", "ACTF", "GPIM", "OBRI", "ELKA", "DAPH", "ISMQ", "EXPA", "VALU", "ENGC", "GDWA", "CIEB", "MOED", "CNFN", "UNIP"];
+var VALS={}, QSEEN={}, QMS_OPEN=2000, QMS_CLOSED=60000, QSYMS=null, IDXV={};
 function valOpen(){
   try{var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
     var d=String(p.weekday||'').slice(0,3).toLowerCase();
@@ -253,11 +259,42 @@ function qFetch(syms){
     }
   });
 }
+function idxVal(k){
+  var list=(k==='EGX30')?M30:(k==='EGX70')?M70:null;
+  if(!list) return null;
+  var sum=0, seen=0;
+  for(var i=0;i<list.length;i++){
+    var v=VALS[list[i]];
+    if(v!=null&&isFinite(v)){ sum+=v; seen++; }
+  }
+  return {sum:sum, seen:seen, total:list.length};
+}
+function idxValText(k){
+  var r=idxVal(k);
+  if(!r||!r.seen) return '—';
+  return valFmt(r.sum);
+}
+function paintIdxVal(){
+  var els=document.querySelectorAll('#bar .iv');
+  for(var i=0;i<els.length;i++){
+    var k=els[i].getAttribute('data-k');
+    var txt=idxValText(k);
+    if(els[i].textContent!==txt) els[i].textContent=txt;
+  }
+}
 var QRETRY=0;
 function qPoll(){
-  var all=ROWS.map(function(r){return r.t});
+  if(!QSYMS){
+    var u=[];
+    for(var a=0;a<ROWS.length;a++){ if(u.indexOf(ROWS[a].t)<0) u.push(ROWS[a].t); }
+    for(var b=0;b<M30.length;b++){ if(u.indexOf(M30[b])<0) u.push(M30[b]); }
+    for(var c=0;c<M70.length;c++){ if(u.indexOf(M70[c])<0) u.push(M70[c]); }
+    QSYMS=u;
+  }
+  var all=QSYMS;
   qFetch(all).then(function(){
     paintVal();
+    paintIdxVal();
     // /api/q sometimes comes back a few symbols short; ask for just those
     // straight away instead of leaving them as «—» until the next cycle.
     var miss=[];
