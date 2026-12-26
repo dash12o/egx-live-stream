@@ -272,6 +272,7 @@ function idxVal(k){
 function idxValText(k){
   var r=idxVal(k);
   if(!r||!r.seen) return '—';
+  if(r.seen<r.total) return '—';
   return valFmt(r.sum);
 }
 function paintIdxVal(){
