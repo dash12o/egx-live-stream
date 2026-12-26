@@ -4,6 +4,13 @@
 import fs from 'node:fs';
 const BEAT = process.env.BEAT_FILE || '/tmp/frame.beat';
 const CAPTURE_TIMEOUT_MS = Number(process.env.CAPTURE_TIMEOUT_MS || 5000);
+// run.sh launches Chrome on the board URL before the window opens, so the page
+// is already loaded and populated when capture starts. SKIP_NAV makes this
+// process attach to that page instead of reloading it, and the ready gate
+// starts the pipe as soon as the numbers are on screen instead of after a
+// fixed sleep.
+const SKIP_NAV = process.env.SKIP_NAV === '1';
+const READY_TIMEOUT_MS = Number(process.env.READY_TIMEOUT_MS || 20000);
 
 const url = process.argv[2] || 'https://egx-pulse.pages.dev/board';
 const fps = Number(process.argv[3] || 3);
@@ -77,16 +84,61 @@ await new Promise((res, rej) => {
 await send('Page.enable');
 await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
-await send('Page.navigate', { url });
-await sleep(6000); // let the app boot and fetch prices
+const probe = `(() => {
+  let rows = 0, digits = 0;
+  rows = document.querySelectorAll('.c.nm').length;
+  document.querySelectorAll('.blk').forEach(b => { for (const c of b.children) { if (/[0-9]/.test((c.textContent || '').trim())) digits++; } });
+  return JSON.stringify({ rows, digits, url: location.href });
+})()`;
+async function readyState() {
+  try {
+    const r = await withTimeout(send('Runtime.evaluate', { expression: probe, returnByValue: true }), 4000, 'probe');
+    return JSON.parse(r.result.value);
+  } catch (e) { return { rows: 0, digits: 0, url: '' }; }
+}
+const isReady = (st) => st && st.rows > 0 && st.digits > 0;
+
+// A pre-warmed page is captured as it stands; anything else gets a fresh load.
+let st = { rows: 0, digits: 0, url: '' };
+if (SKIP_NAV) st = await readyState();
+if (!isReady(st)) {
+  await send('Page.navigate', { url });
+  const t0 = Date.now();
+  while (Date.now() - t0 < READY_TIMEOUT_MS) {
+    st = await readyState();
+    if (isReady(st)) break;
+    await sleep(200);
+  }
+  process.stderr.write(`loaded in ${Date.now() - t0}ms ready=${isReady(st)} rows=${st.rows} digits=${st.digits}\n`);
+} else {
+  process.stderr.write(`pre-warmed page reused rows=${st.rows} digits=${st.digits}\n`);
+}
 // Re-assert the viewport after navigation: the page's own viewport meta can
 // otherwise shrink the captured surface.
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: false });
-await sleep(1500);
+await sleep(300);
 
 // Refresh the page periodically so a stuck tab never freezes the stream.
-setInterval(() => {
-  withTimeout(send('Page.reload', { ignoreCache: false }), 8000, 'Page.reload').catch((e) => process.stderr.write('reload: ' + e.message + '\n'));
+// While the tab reloads, the last good frame keeps going out instead of a
+// white page, so viewers never see the ~1.5s hole a reload leaves behind.
+let holdLast = false;
+setInterval(async () => {
+  const before = written;
+  holdLast = true;
+  try {
+    await withTimeout(send('Page.reload', { ignoreCache: false }), 8000, 'Page.reload');
+    const t0 = Date.now();
+    while (Date.now() - t0 < READY_TIMEOUT_MS) {
+      const s2 = await readyState();
+      if (isReady(s2)) break;
+      await sleep(150);
+    }
+  } catch (e) {
+    process.stderr.write('reload: ' + e.message + '\n');
+  }
+  await sleep(200);
+  holdLast = false;
+  process.stderr.write(`reload done in ${written - before} frames held\n`);
 }, 20 * 60 * 1000);
 
 ws.addEventListener('close', () => {
@@ -110,7 +162,7 @@ async function captureLoop() {
       const shot = await withTimeout(send('Page.captureScreenshot', {
         format: 'jpeg', quality: 60, fromSurface: true, captureBeyondViewport: false,
       }), CAPTURE_TIMEOUT_MS, 'Page.captureScreenshot');
-      latest = Buffer.from(shot.data, 'base64');
+      if (!holdLast) latest = Buffer.from(shot.data, 'base64');
       captures++;
       captureErrors = 0;
       beat();
