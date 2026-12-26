@@ -220,7 +220,14 @@ function paintIdx(list){
   });
   document.getElementById('bar').innerHTML=h;
 }
-var VALS={}, QMS_OPEN=2000, QMS_CLOSED=60000;
+var VALS={}, QSEEN={}, QMS_OPEN=2000, QMS_CLOSED=60000;
+function valOpen(){
+  try{var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
+    var d=String(p.weekday||'').slice(0,3).toLowerCase();
+    if(['sun','mon','tue','wed','thu'].indexOf(d)<0)return false;
+    var m=parseInt(p.hour,10)*60+parseInt(p.minute,10);
+    return m>=540&&m<900;}catch(e){return false;}
+}
 function paintVal(){
   for(var i=0;i<ROWS.length;i++){
     var t=ROWS[i].t, rec=BY[t]; if(!rec) continue;
@@ -231,19 +238,35 @@ function paintVal(){
     rec.last[8]=txt;
   }
 }
-function qPoll(){
-  var syms=ROWS.map(function(r){return r.t}), CH=150, parts=[];
+function qFetch(syms){
+  var CH=150, parts=[];
   for(var i=0;i<syms.length;i+=CH) parts.push(syms.slice(i,i+CH));
-  Promise.all(parts.map(function(p){
+  return Promise.all(parts.map(function(p){
     return fetch('/api/q?symbols='+encodeURIComponent(p.join(',')),{cache:'no-store'})
       .then(function(r){ if(!r.ok) throw 0; return r.json(); });
   })).then(function(js){
     for(var i=0;i<js.length;i++){
       var rows=(js[i]&&js[i].rows)||[];
-      for(var j=0;j<rows.length;j++){ if(rows[j]&&rows[j].s) VALS[rows[j].s]=rows[j].val; }
+      for(var j=0;j<rows.length;j++){
+        if(rows[j]&&rows[j].s){ VALS[rows[j].s]=rows[j].val; QSEEN[rows[j].s]=1; }
+      }
     }
+  });
+}
+var QRETRY=0;
+function qPoll(){
+  var all=ROWS.map(function(r){return r.t});
+  qFetch(all).then(function(){
     paintVal();
-    setTimeout(qPoll, isOpen()?QMS_OPEN:QMS_CLOSED);
+    // /api/q sometimes comes back a few symbols short; ask for just those
+    // straight away instead of leaving them as «—» until the next cycle.
+    var miss=[];
+    for(var i=0;i<all.length;i++){ if(!QSEEN[all[i]]) miss.push(all[i]); }
+    if(miss.length && QRETRY<2){
+      QRETRY++;
+      setTimeout(function(){ qFetch(miss).then(paintVal).catch(function(){}); }, 1200);
+    } else { QRETRY=0; }
+    setTimeout(qPoll, valOpen()?QMS_OPEN:QMS_CLOSED);
   }).catch(function(){ setTimeout(qPoll, 5000); });
 }
 var V=0, RETRY=0, TICKMS=700;
