@@ -65,6 +65,19 @@ jobs:
         timeout-minutes: 4
         run: |
           set -x
+          # The runner image already ships ffmpeg with libx264 and noto fonts.
+          # Checking first saves the 13-22s apt round trip that used to sit
+          # between the job starting and run.sh pre-warming the board.
+          need_apt=0
+          command -v ffmpeg >/dev/null 2>&1 || need_apt=1
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 || need_apt=1
+          fc-list 2>/dev/null | grep -qi noto || need_apt=1
+          if [ "$need_apt" = "0" ]; then
+            echo "ffmpeg with libx264 and noto fonts already present; skipping apt"
+            ffmpeg -version | head -1
+            fc-list 2>/dev/null | grep -ci noto
+            exit 0
+          fi
           sudo apt-get update -qq -o Acquire::http::Timeout=15 -o Acquire::Retries=1 || true
           sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-core \
             -o Acquire::http::Timeout=15 -o Acquire::Retries=1 || true
