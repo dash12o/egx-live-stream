@@ -58,17 +58,31 @@ fi
 # evidence of a stale session stands the day down; a feed that will not answer
 # does not, because a network blip must not cost a real trading day.
 feed_session_ok() {
-  local today sess json i
+  local today sess json i rowtick rowdate
   today="$(TZ=$TZ_NAME date +%F)"
   for i in 1 2 3 4 5; do
     json="$(curl -s -m 20 "$API_BASE/api/tick?symbols=COMI&idx=1&v=0" 2>/dev/null || true)"
     sess="$(printf '%s' "$json" | jq -r '.idx[0].sess // empty' 2>/dev/null || true)"
-    if [ -n "$sess" ]; then
-      if [ "$sess" = "$today" ]; then
-        log "feed session is today ($sess); capturing"
-        return 0
-      fi
-      log "feed session is $sess but today is $today: market looks closed - standing down"
+    # The index block keeps yesterday's session label until the index itself
+    # ticks, which can be past 09:20, while the quote rows are already live for
+    # today. Either signal proves the feed is serving today.
+    rowtick="$(printf '%s' "$json" | jq -r '[.rows[]?.tick // 0] | max' 2>/dev/null || true)"
+    rowdate=""
+    case "$rowtick" in
+      ''|*[!0-9]*) rowdate="" ;;
+      0) rowdate="" ;;
+      *) rowdate="$(TZ=$TZ_NAME date -d "@$((rowtick/1000))" +%F 2>/dev/null || true)" ;;
+    esac
+    if [ "$sess" = "$today" ]; then
+      log "feed session is today ($sess); capturing"
+      return 0
+    fi
+    if [ "$rowdate" = "$today" ]; then
+      log "feed rows are ticking today ($rowdate, index label still $sess); capturing"
+      return 0
+    fi
+    if [ -n "$sess" ] || [ -n "$rowdate" ]; then
+      log "feed is not serving today (session label $sess, last row tick ${rowdate:-none}, today $today): market looks closed - standing down"
       return 1
     fi
     log "feed session unreadable (try $i); waiting 30s"
