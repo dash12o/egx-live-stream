@@ -51,12 +51,13 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 .h{color:#FFFFFF;background:rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.52)}
 .bar{color:#F7FAFC}.bar b{color:#FFFFFF}
 
-.tv .bar{font-size:15px;gap:14px;padding:0 6px 3px}
+.tv .bar{font-size:15px;gap:14px;padding:4px 6px 2px;align-items:center}
+.tv .bar .cta{color:#FFFFFF;font-weight:800;font-size:22px;line-height:1.25;margin-left:auto;padding-left:16px;padding-right:2px;direction:rtl;white-space:nowrap}
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="bar" id="bar"><b>EGX Pulse</b></div>
+  <div class="bar" id="bar"><b>EGX Pulse</b><span class="cta">لايك واشتراك عشان نستمر</span></div>
   <div class="cols" id="cols"></div>
 </div>
 <script>
@@ -237,6 +238,7 @@ function paintIdx(list){
     if(x.k==='EGX30'||x.k==='EGX70') h+=' <span class="iv" data-k="'+esc(x.k)+'">'+idxValText(x.k)+'</span>';
     h+='</span>';
   });
+  h+='<span class="cta">لايك واشتراك عشان نستمر</span>';
   document.getElementById('bar').innerHTML=h;
   paintIdxVal();
 }
