@@ -11,13 +11,17 @@ on:
         description: "How many minutes to run"
         required: false
         default: "2"
+      dpr:
+        description: "Capture device scale factor (1 or 2)"
+        required: false
+        default: "2"
+      fastjpeg:
+        description: "Use captureScreenshot optimizeForSpeed (1 = on)"
+        required: false
+        default: "0"
 
 permissions:
   contents: read
-
-concurrency:
-  group: egx-dryrun
-  cancel-in-progress: true
 
 jobs:
   dryrun:
@@ -32,21 +36,26 @@ jobs:
           command -v ffmpeg >/dev/null 2>&1 || \
             (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-core)
           ffmpeg -version | head -1
-          fc-list 2>/dev/null | grep -ci noto || true
 
       - name: Dry run the pipeline (no broadcast)
         env:
           MIN: ${{ inputs.minutes || '2' }}
+          DPR: ${{ inputs.dpr || '2' }}
+          FAST: ${{ inputs.fastjpeg || '0' }}
         run: |
           set -uo pipefail
           rm -rf /tmp/dryrun && cp -r . /tmp/dryrun && cd /tmp/dryrun
           # market is closed outside the session, so the session guard would
           # stand the run down; the guard itself is untouched in the repo copy
           sed -i "s|^launch_chrome() {|feed_session_ok() { log 'dry run: session guard skipped'; return 0; }\n\nlaunch_chrome() {|" run.sh
+          if [ "$FAST" = "1" ]; then
+            sed -i "s|quality: 90, fromSurface: true|quality: 90, optimizeForSpeed: true, fromSurface: true|" capture.mjs
+            grep -n "optimizeForSpeed" capture.mjs || echo "PATCH DID NOT APPLY"
+          fi
           export START_HHMM="$(TZ=Africa/Cairo date +%H%M)"
           export END_HHMM="$(TZ=Africa/Cairo date -d "+${MIN} minutes" +%H%M)"
           export DRY_RUN=1 DRY_RUN_OUT=/tmp/dry.flv
-          echo "window $START_HHMM-$END_HHMM  cpus=$(nproc)  mem=$(free -m | awk '/Mem:/{print $2}')MB"
+          echo "window $START_HHMM-$END_HHMM  dpr=$DPR fastjpeg=$FAST  cpus=$(nproc)"
           ( while :; do cat /proc/loadavg >> /tmp/load.log; sleep 5; done ) &
           SAMPLER=$!
           bash run.sh
@@ -57,6 +66,7 @@ jobs:
         if: always()
         run: |
           set +e
+          echo "dpr=${{ inputs.dpr }} fastjpeg=${{ inputs.fastjpeg }} minutes=${{ inputs.minutes }}"
           echo "===== output file ====="
           ls -l /tmp/dry.flv
           echo "===== video stream ====="
@@ -65,11 +75,11 @@ jobs:
             -of default=nw=1 /tmp/dry.flv
           echo "===== capture.mjs counters ====="
           echo "capture errors: $(grep -c 'capture error' /tmp/capture.log)"
-          grep -E 'captured=' /tmp/capture.log | tail -3
+          grep -E 'captured=' /tmp/capture.log | tail -4
           grep -E 'CAPTURE_TIMEOUT|CAPTURE_ERRORS|TARGET_CRASHED|CDP_CLOSED' /tmp/capture.log | tail -3
           echo "===== ffmpeg log ====="
-          tail -6 /tmp/ffmpeg.log
+          tail -4 /tmp/ffmpeg.log
           echo "===== load average during the run ====="
-          tail -30 /tmp/load.log
-          echo "===== watchdog / pipeline log ====="
-          tail -25 /tmp/ffmpeg.log >/dev/null; echo "(see the step above)"
+          tail -6 /tmp/load.log
+          echo "===== pipeline log ====="
+          tail -8 /tmp/capture.log
