@@ -52,7 +52,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 .h{color:#FFFFFF;background:rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.52)}
 .bar{color:#F7FAFC}.bar b{color:#FFFFFF}
 
-.tv .bar{font-size:15px;gap:14px;padding:4px 6px 2px;align-items:center}
+.tv .bar{font-size:15px;gap:12px;padding:4px 6px 2px;align-items:center}
 .tv .bar .cta{color:#FFFFFF;font-weight:800;font-size:22px;line-height:1.25;margin-left:auto;padding-left:16px;padding-right:2px;direction:rtl;white-space:nowrap}
 </style>
 </head>
@@ -235,7 +235,7 @@ function paintIdx(list){
   list.slice(0,3).forEach(function(x){
     var cls=(x.ch>0)?'u':(x.ch<0?'d':'');
     h+='<span>'+esc(x.k)+' <b>'+Number(x.v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</b> <span class="'+cls+'">'+(x.ch>0?'+':'')+Number(x.ch).toFixed(2)+'%</span>';
-    if(x.k==='EGX30'||x.k==='EGX70') h+=' <span class="iv" data-k="'+esc(x.k)+'">'+idxValText(x.k)+'</span>';
+    if(x.k==='EGX30'||x.k==='EGX70'||x.k==='EGX100') h+=' <span class="iv" data-k="'+esc(x.k)+'">'+idxValText(x.k)+'</span>';
     h+='</span>';
   });
   h+='<span class="cta">لايك واشتراك عشان نستمر</span>';
@@ -245,6 +245,9 @@ function paintIdx(list){
 var M30=["ORAS", "ETEL", "COMI", "CCAP", "TMGH", "GBCO", "ISPH", "ABUK", "HRHO", "MFPC", "SKPC", "FWRY", "AMOC", "ORHD", "PHDC", "EAST", "RAYA", "JUFO", "BTFH", "HELI", "VLMRA", "EGAL", "EFID", "CLHO", "EFIH", "ADIB", "MCQE", "ALCN", "RMDA", "EMFD", "VLMR"];
 var M70=["MPCO", "MTIE", "MPCI", "POUL", "ARCC", "ARAB", "AMER", "TAQA", "NIPH", "ORWE", "ZMID", "ETRS", "NCCW", "KABO", "HDBK", "AIFI", "BONY", "OIH", "CSAG", "ATQA", "AMIA", "SVCE", "ELSH", "SCEM", "ISMA", "OCDI", "ZEOT", "PHAR", "ATLC", "SDTI", "GOUR", "SWDY", "EGTS", "COSG", "OFH", "MBSC", "AIDC", "AIHC", "EHDR", "MCRO", "ELEC", "MASR", "SIPC", "IEEC", "ICFC", "EGCH", "ASCM", "LCSW", "UEGC", "IDRE", "ASPI", "MPRC", "MEPA", "PRDC", "DSCW", "PRCL", "ACTF", "GPIM", "OBRI", "ELKA", "DAPH", "ISMQ", "EXPA", "VALU", "ENGC", "GDWA", "CIEB", "MOED", "CNFN", "UNIP"];
 var VALS={}, QSEEN={}, QMS_OPEN=2000, QMS_CLOSED=60000, QSYMS=null, IDXV={};
+// EGX100 is made up of the EGX30 and EGX70 constituents, so its trading value
+// is the sum of theirs. M100 is built once, after both lists are defined.
+var M100=M30.concat(M70);
 function valOpen(){
   try{var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
     var d=String(p.weekday||'').slice(0,3).toLowerCase();
@@ -278,7 +281,7 @@ function qFetch(syms){
   });
 }
 function idxVal(k){
-  var list=(k==='EGX30')?M30:(k==='EGX70')?M70:null;
+  var list=(k==='EGX30')?M30:(k==='EGX70')?M70:(k==='EGX100')?M100:null;
   if(!list) return null;
   var sum=0, seen=0;
   for(var i=0;i<list.length;i++){
