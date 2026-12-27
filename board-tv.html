@@ -36,17 +36,17 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 .c.valq{color:#FFD24A;font-weight:700}
 .c.ask{color:var(--dn)}.c.askq{color:#C79A9D;font-weight:600}
 .alt .c{background:rgba(255,255,255,.018)}
-@keyframes fu{0%{background-color:rgba(63,191,106,.55)}100%{background-color:rgba(0,0,0,0)}}
-@keyframes fd{0%{background-color:rgba(229,85,90,.55)}100%{background-color:rgba(0,0,0,0)}}
-.c.fu{animation:fu .7s ease-out}.c.fd{animation:fd .7s ease-out}
+@keyframes fu{0%{background-color:rgba(0,230,118,.9)}55%{background-color:rgba(0,230,118,.55)}100%{background-color:rgba(0,0,0,0)}}
+@keyframes fd{0%{background-color:rgba(255,23,68,.9)}55%{background-color:rgba(255,23,68,.55)}100%{background-color:rgba(0,0,0,0)}}
+.c.fu{animation:fu 1.5s ease-out}.c.fd{animation:fd 1.5s ease-out}
 
 /* bright theme: pure white text, bold names+numbers, stronger separators, lighter colours */
-:root{--txt:#F7FAFC;--head:#FFFFFF;--up:#19D26B;--dn:#FF4D5A;--muted:#D7DFE7;--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.13)}
+:root{--txt:#F7FAFC;--head:#FFFFFF;--up:#00E676;--dn:#FF1744;--muted:#D7DFE7;--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.13)}
 .c.nm{color:#FFFFFF;font-weight:600}
 .c.v{color:#F7FAFC;font-weight:700}
 .c.last{color:#FFFFFF;font-weight:700}
-.c.up{color:#19D26B}.c.dn{color:#FF4D5A}
-.c.bid{color:#19D26B}.c.bidq{color:#A9F0C4}.c.ask{color:#FF4D5A}.c.askq{color:#FFC2C8}
+.c.up{color:#00E676}.c.dn{color:#FF1744}
+.c.bid{color:#00E676}.c.bidq{color:#A9F0C4}.c.ask{color:#FF1744}.c.askq{color:#FFC2C8}
 .c.valq{color:#FFD24A;font-weight:700}
 .h{color:#FFFFFF;background:rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.52)}
 .bar{color:#F7FAFC}.bar b{color:#FFFFFF}
@@ -164,11 +164,22 @@ function build(){
   dbg();
 }
 function flash(el,up){
-  var c=up?'rgba(91,227,138,.55)':'rgba(255,128,133,.55)';
+  var c=up?'rgba(0,230,118,.9)':'rgba(255,23,68,.9)';
   if(el.animate){
     if(el._fa){ try{el._fa.cancel();}catch(e){} }
-    el._fa=el.animate([{backgroundColor:c},{backgroundColor:'rgba(0,0,0,0)'}],{duration:700,easing:'ease-out'});
+    el._fa=el.animate([
+      {backgroundColor:c, offset:0},
+      {backgroundColor:c, offset:.55},
+      {backgroundColor:'rgba(0,0,0,0)', offset:1}
+    ],{duration:1500,easing:'ease-out'});
   } else { el.classList.remove('fu','fd'); el.classList.add(up?'fu':'fd'); }
+}
+// A changed number settles instead of snapping: a short opacity fade on the
+// cell itself. No transform, so nothing can shift or jitter the row.
+function settle(el){
+  if(!el.animate) return;
+  if(el._sa){ try{el._sa.cancel();}catch(e){} }
+  el._sa=el.animate([{opacity:.35},{opacity:1}],{duration:200,easing:'ease-out'});
 }
 var FITTING=false, OPS=[], RAF=0, NEEDFIT=false;
 function flushOps(){
@@ -176,7 +187,10 @@ function flushOps(){
   var ops=OPS; OPS=[];
   for(var i=0;i<ops.length;i++){
     var o=ops[i];
-    if(o.t!==undefined) o.el.textContent=o.t;
+    if(o.t!==undefined){
+      var had=o.el.textContent;
+      if(had!==o.t){ o.el.textContent=o.t; if(had) settle(o.el); }
+    }
     if(o.c!==undefined) o.el.className=o.c;
     if(o.f) flash(o.el,o.f);
   }
