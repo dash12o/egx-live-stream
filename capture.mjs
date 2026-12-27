@@ -160,7 +160,7 @@ async function captureLoop() {
   while (true) {
     try {
       const shot = await withTimeout(send('Page.captureScreenshot', {
-        format: 'jpeg', quality: 60, fromSurface: true, captureBeyondViewport: false,
+        format: 'jpeg', quality: 90, fromSurface: true, captureBeyondViewport: false,
       }), CAPTURE_TIMEOUT_MS, 'Page.captureScreenshot');
       if (!holdLast) latest = Buffer.from(shot.data, 'base64');
       captures++;
