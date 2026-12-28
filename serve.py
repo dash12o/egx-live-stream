@@ -27,7 +27,8 @@ class H(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith('/api/'):
             return self.proxy()
         if self.path == '/' or self.path.startswith('/?'):
-            self.path = '/board-tv.html' + (self.path[1:] if self.path.startswith('/?') else '')
+            nxt = 'board-tv.next.html' if os.path.exists(os.path.join(ROOT, 'board-tv.next.html')) else 'board-tv.html'
+            self.path = '/' + nxt + (self.path[1:] if self.path.startswith('/?') else '')
         return super().do_GET()
 
     def proxy(self):
