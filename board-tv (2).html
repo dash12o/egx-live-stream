@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0A0B0C">
+<title>EGX Pulse board</title>
+<link rel="manifest" href="/board.webmanifest">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+@font-face{font-family:AlexAr;src:url('https://egx-pulse.pages.dev/fonts/alex-arabic.woff2') format('woff2');font-weight:400 700;font-display:block;unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:AlexAr;src:url('https://egx-pulse.pages.dev/fonts/alex-latin.woff2') format('woff2');font-weight:400 700;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:AlexAr;src:url('https://egx-pulse.pages.dev/fonts/alex-latin-ext.woff2') format('woff2');font-weight:400 700;font-display:block;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:NumC;src:url('https://egx-pulse.pages.dev/fonts/roboto-cond-latin.woff2') format('woff2');font-weight:400 700;font-display:block;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--bg:#0A0B0C;--line:rgba(255,255,255,.055);--line2:rgba(255,255,255,.045);--muted:#8A9199;--head:#C6CED6;--up:#3FBF6A;--dn:#E5555A;--txt:#E9EEF2}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:AlexAr,-apple-system,system-ui,"SF Arabic","Noto Sans Arabic",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;font-synthesis:none;font-kerning:normal}
+#app{height:100%;display:flex;flex-direction:column;padding:0 2px}
+.bar{display:flex;gap:7px;align-items:baseline;padding:0 2px 1px;font-size:9px;color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums;direction:ltr;justify-content:flex-start;white-space:nowrap;overflow:hidden}
+.bar b{color:var(--txt);font-weight:700}
+.bar .iv{color:#FFD24A;font-weight:700}
+.bar .u{color:var(--up)}.bar .d{color:var(--dn)}
+.cols{flex:1 1 auto;display:flex;flex-direction:row;min-height:0;gap:2px}
+.blk{flex:1 1 0;min-width:0;display:grid;align-content:start;border-left:1px solid var(--line2);overflow:hidden}
+.blk:last-child{border-left:0}
+.c{min-width:0;overflow:hidden;white-space:nowrap;padding:0 1px;border-bottom:0.5px solid var(--line);border-left:0.5px solid var(--line2);display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.c:last-child{border-left:0}
+.h{color:var(--head);font-weight:700;background:rgba(255,255,255,.055);border-bottom:0.5px solid rgba(255,255,255,.24);justify-content:center;padding:0 1px}
+.c.nm{justify-content:flex-start;direction:rtl;text-align:right;padding-right:2px}
+.c.nm .nt{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c.v{justify-content:flex-end;direction:ltr;font-family:NumC,AlexAr,sans-serif}
+.c.last{color:#fff;font-weight:700}
+.c.up{color:var(--up)}.c.dn{color:var(--dn)}
+.c.bid{color:var(--up)}.c.bidq{color:#9CC9A8;font-weight:600}
+.c.valq{color:#FFD24A;font-weight:700}
+.c.ask{color:var(--dn)}.c.askq{color:#C79A9D;font-weight:600}
+.alt .c{background:rgba(255,255,255,.018)}
+@keyframes fu{0%{background-color:rgba(63,191,106,.55)}100%{background-color:rgba(0,0,0,0)}}
+@keyframes fd{0%{background-color:rgba(229,85,90,.55)}100%{background-color:rgba(0,0,0,0)}}
+.c.fu{animation:fu .7s ease-out}.c.fd{animation:fd .7s ease-out}
+
+/* bright theme: pure white text, bold names+numbers, stronger separators, lighter colours */
+:root{--txt:#F7FAFC;--head:#FFFFFF;--up:#00E676;--dn:#FF1744;--muted:#D7DFE7;--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.13)}
+.c.nm{color:#FFFFFF;font-weight:600}
+.c.v{color:#F7FAFC;font-weight:700}
+.c.last{color:#FFFFFF;font-weight:700}
+.c.up{color:#00E676}.c.dn{color:#FF1744}
+.c.bid{color:#00E676}.c.bidq{color:#A9F0C4}.c.ask{color:#FF1744}.c.askq{color:#FFC2C8}
+.c.valq{color:#FFD24A;font-weight:700}
+.h{color:#FFFFFF;background:rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.52)}
+.bar{color:#F7FAFC}.bar b{color:#FFFFFF}
+
+.tv .bar{font-size:15px;gap:12px;padding:4px 6px 2px;align-items:center}
+.tv .bar .cta{color:#FFFFFF;font-weight:800;font-size:22px;line-height:1.25;margin-left:auto;padding-left:16px;padding-right:2px;direction:rtl;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bar" id="bar"><b>EGX Pulse</b><span class="cta">لايك واشتراك عشان نستمر</span></div>
+  <div class="cols" id="cols"></div>
+</div>
+<script>
+var ROWS=[{"t": "ABUK", "ar": "ابوقير للاسمدة والصناعات الكيماوية", "sh": "ابوقير للاسمدة"}, {"t": "ACTF", "ar": "اكت فاينانشال للاستشارات", "sh": "اكت فاينانشال"}, {"t": "ADIB", "ar": "مصرف أبو ظبي الأسلامي- مصر", "sh": "مصرف أبو ظبي"}, {"t": "AIDC", "ar": "ارابيا للاستثمار والتنمية", "sh": "ارابيا للاستثمار"}, {"t": "AIFI", "ar": "اطلس للاستثمار والصناعات الغذائية", "sh": "اطلس للاستثمار"}, {"t": "AIHC", "ar": "ارابيا انفستمنتس هولدنج", "sh": "ارابيا انفستمنتس"}, {"t": "ALCN", "ar": "الاسكندرية لتداول الحاويات والبضائع", "sh": "الاسكندرية لتداول"}, {"t": "AMER", "ar": "(مجموعة عامر القابضة (عامر جروب", "sh": "عامر جروب"}, {"t": "AMIA", "ar": "الملتقي العربي للاستثمارات", "sh": "الملتقي العربي"}, {"t": "AMOC", "ar": "الاسكندرية للزيوت المعدنية", "sh": "الاسكندرية للزيوت"}, {"t": "ARAB", "ar": "المطورون العرب القابضة", "sh": "المطورون العرب"}, {"t": "ARCC", "ar": "العربية للاسمنت", "sh": "العربية للاسمنت"}, {"t": "ASCM", "ar": "اسيك للتعدين    -  اسكوم", "sh": "اسيك للتعدين اسكوم"}, {"t": "ASPI", "ar": "اسباير كابيتال القابضة للاستثمارات المالية", "sh": "اسباير كابيتال"}, {"t": "ATLC", "ar": "A.T.LEASEالتوفيق للتأجير التمويلي -أية.تي.ليس", "sh": "التوفيق للتأجير"}, {"t": "ATQA", "ar": "مصر الوطنية للصلب - عتاقة", "sh": "مصر الوطنية للصلب"}, {"t": "BONY", "ar": "بنيان للتنمية والتجارة", "sh": "بنيان للتنمية"}, {"t": "BTFH", "ar": "بلتون القابضة", "sh": "بلتون القابضة"}, {"t": "CCAP", "ar": "القلعة للاستثمارات المالية", "sh": "القلعة للاستثمارات"}, {"t": "CIEB", "ar": "بنك كريدي اجريكول مصر", "sh": "كريدي اجريكول"}, {"t": "CLHO", "ar": "شركة مستشفي كليوباترا", "sh": "مستشفي كليوباترا"}, {"t": "CNFN", "ar": "كونتكت المالية القابضة", "sh": "كونتكت المالية"}, {"t": "COMI", "ar": "البنك التجاري الدولي -مصر (سى اى بى )", "sh": "البنك التجاري"}, {"t": "COSG", "ar": "القاهرة للزيوت والصابون", "sh": "القاهرة للزيوت"}, {"t": "CSAG", "ar": "القناة للتوكيلات الملاحية", "sh": "القناة للتوكيلات"}, {"t": "DAPH", "ar": "التعمير والاستشارات الهندسية", "sh": "التعمير"}, {"t": "DSCW", "ar": "دايس للملابس الجاهزة", "sh": "دايس للملابس"}, {"t": "EAST", "ar": "الشرقية - ايسترن كومباني", "sh": "الشرقية ايسترن"}, {"t": "EFID", "ar": "ايديتا للصناعات الغذائية", "sh": "ايديتا للصناعات"}, {"t": "EFIH", "ar": "اي فاينانس للاستثمارات المالية والرقمية", "sh": "اي فاينانس"}, {"t": "EGAL", "ar": "مصر للالومنيوم", "sh": "مصر للالومنيوم"}, {"t": "EGCH", "ar": "الصناعات الكيماوية المصرية - كيما", "sh": "كيما"}, {"t": "EGTS", "ar": "المصرية للمنتجعات السياحية", "sh": "المصرية للمنتجعات"}, {"t": "EHDR", "ar": "المصريين للاسكان والتنمية والتعمير", "sh": "المصريين للاسكان"}, {"t": "ELEC", "ar": "الكابلات الكهربائية المصرية", "sh": "الكابلات"}, {"t": "ELKA", "ar": "القاهرة للاسكان والتعمير", "sh": "القاهرة للاسكان"}, {"t": "ELSH", "ar": "الشمس للاسكان والتعمير", "sh": "الشمس للاسكان"}, {"t": "EMFD", "ar": "إعمار مصر للتنمية", "sh": "إعمار مصر"}, {"t": "ENGC", "ar": "الصناعات الهندسية المعمارية للانشاء والتعمير - ايكون", "sh": "الصناعات الهندسية"}, {"t": "ETEL", "ar": "المصرية للاتصالات", "sh": "المصرية للاتصالات"}, {"t": "ETRS", "ar": "المصرية لخدمات النقل والتجارة ايجيترانس نوسكو", "sh": "المصرية لخدمات"}, {"t": "EXPA", "ar": "البنك المصري لتنمية الصادرات", "sh": "البنك المصري"}, {"t": "FWRY", "ar": "فوري لتكنولوجيا البنوك والمدفوعات الالكترونية", "sh": "فوري لتكنولوجيا"}, {"t": "GBCO", "ar": "جى بى كوربوريشن", "sh": "جى بى كوربوريشن"}, {"t": "GDWA", "ar": "جدوى للتنمية الصناعية", "sh": "جدوى للتنمية"}, {"t": "HDBK", "ar": "بنك التعمير والاسكان", "sh": "بنك التعمير"}, {"t": "HELI", "ar": "مصر الجديدة للاسكان والتعمير", "sh": "مصر الجديدة"}, {"t": "HRHO", "ar": "مجموعة اي اف جي القابضة", "sh": "مجموعة اي اف جي"}, {"t": "ICFC", "ar": "الدولية للأسمدة والكيماويات", "sh": "الدولية للأسمدة"}, {"t": "IDRE", "ar": "الاسماعيلية الجديدة للتطوير والتنمية العمرانية-شركة منقسمة", "sh": "الاسماعيلية الجديدة"}, {"t": "IEEC", "ar": "المشروعات الصناعية والهندسية", "sh": "المشروعات الصناعية"}, {"t": "ISMA", "ar": "الاسماعيلية مصر للدواجن", "sh": "الاسماعيلية مصر"}, {"t": "ISMQ", "ar": "الحديد والصلب للمناجم والمحاجر", "sh": "الحديد والصلب"}, {"t": "ISPH", "ar": "ابن سينا فارما", "sh": "ابن سينا فارما"}, {"t": "JUFO", "ar": "جهينة للصناعات الغذائية", "sh": "جهينة للصناعات"}, {"t": "KABO", "ar": "النصر للملابس والمنسوجات - كابو", "sh": "النصر للملابس"}, {"t": "LCSW", "ar": "ليسيكو مصر", "sh": "ليسيكو مصر"}, {"t": "MASR", "ar": "مدينة مصر للاسكان والتعمير", "sh": "مدينة مصر"}, {"t": "MBSC", "ar": "مصر بنى سويف للاسمنت", "sh": "مصر بنى سويف"}, {"t": "MCQE", "ar": "مصر للاسمنت - قنا", "sh": "مصر للاسمنت قنا"}, {"t": "MCRO", "ar": "ماكرو جروب للمستحضرات الطبية-ماكرو كابيتال", "sh": "ماكرو جروب"}, {"t": "MEPA", "ar": "العبوات الطبية", "sh": "العبوات الطبية"}, {"t": "MFPC", "ar": "مصر لإنتاج الأسمدة - موبكو", "sh": "مصر لإنتاج الأسمدة"}, {"t": "MOED", "ar": "المصرية لنظم التعليم الحديثة", "sh": "المصرية لنظم"}, {"t": "MPCI", "ar": "ممفيس للادوية والصناعات الكيماوية", "sh": "ممفيس للادوية"}, {"t": "MPCO", "ar": "المنصورة للدواجن", "sh": "المنصورة للدواجن"}, {"t": "MPRC", "ar": "المصريه لمدينة الانتاج الاعلامى", "sh": "الانتاج الاعلامى"}, {"t": "MTIE", "ar": "ام.ام جروب للصناعة والتجارة العالمية", "sh": "ام.ام جروب للصناعة"}, {"t": "NCCW", "ar": "شركة النصر للأعمال المدنية", "sh": "النصر للأعمال"}, {"t": "NIPH", "ar": "النيل للادوية والصناعات الكيماوية - النيل", "sh": "النيل للادوية"}, {"t": "OBRI", "ar": "العبور للاستثمار العقارى", "sh": "العبور للاستثمار"}, {"t": "OCDI", "ar": "السادس من اكتوبر للتنميه والاستثمار- سوديك", "sh": "السادس من اكتوبر"}, {"t": "OFH", "ar": "او بي المالية القابضة", "sh": "او بي المالية"}, {"t": "OIH", "ar": "اوراسكوم للاستثمار القابضه", "sh": "اوراسكوم للاستثمار"}, {"t": "ORAS", "ar": "اوراسكوم كونستراكشون بي ال سي", "sh": "اوراسكوم كونست"}, {"t": "ORHD", "ar": "اوراسكوم للتنمية مصر", "sh": "اوراسكوم للتنمية"}, {"t": "ORWE", "ar": "النساجون الشرقيون للسجاد", "sh": "النساجون الشرقيون"}, {"t": "PHAR", "ar": "المصرية الدولية للصناعات الدوائية - ايبيكو", "sh": "المصرية الدولية"}, {"t": "PHDC", "ar": "بالم هيلز للتعمير", "sh": "بالم هيلز"}, {"t": "POUL", "ar": "القاهرة للدواجن", "sh": "القاهرة للدواجن"}, {"t": "PRCL", "ar": "العامة لمنتجات الخزف والصيني", "sh": "العامة لمنتجات"}, {"t": "PRDC", "ar": "بايونيرز بروبرتيز للتنمية العمرانية بي ار اي جروب", "sh": "بايونيرز"}, {"t": "RAYA", "ar": "راية القابضة للأستثمارات المالية", "sh": "راية القابضة"}, {"t": "RMDA", "ar": "العاشر من رمضان للصناعات الدوائية والمستحضرات تشخيصية-راميدا", "sh": "العاشر من رمضان"}, {"t": "SCEM", "ar": "اسمنت سيناء", "sh": "اسمنت سيناء"}, {"t": "SDTI", "ar": "شارم دريمز للاستثمار السياحى", "sh": "شارم دريمز"}, {"t": "SIPC", "ar": "سبأ الدولية للأدوية والصناعات الكيماوية", "sh": "سبأ الدولية"}, {"t": "SKPC", "ar": "سيدى كرير للبتروكيماويات - سيدبك", "sh": "سيدى كرير"}, {"t": "SVCE", "ar": "جنوب الوادى للاسمنت", "sh": "جنوب الوادى"}, {"t": "SWDY", "ar": "السويدى اليكتريك", "sh": "السويدى اليكتريك"}, {"t": "TAQA", "ar": "طاقة عربية", "sh": "طاقة عربية"}, {"t": "TMGH", "ar": "مجموعة طلعت مصطفى القابضة", "sh": "مجموعة طلعت مصطفى"}, {"t": "UEGC", "ar": "الصعيد العامة للمقاولات والاستثمار العقاري SCCD", "sh": "الصعيد العامة"}, {"t": "UNIP", "ar": "يونيفرسال لصناعة مواد التعبئة و التغليف و الورق - يونيباك", "sh": "يونيفرسال لصناعة"}, {"t": "VALU", "ar": "يو للتمويل الاستهلاكى", "sh": "يو للتمويل"}, {"t": "ZEOT", "ar": "الزيوت المستخلصة ومنتجاتها", "sh": "الزيوت المستخلصة"}, {"t": "ZMID", "ar": "زهراء المعادي للاستثمار والتعمير", "sh": "زهراء المعادي"}, {"t": "CRST", "ar": "كرستمارك للمقاولات والتطوير العقاري", "sh": "كرستمارك للمقاولات"}, {"t": "ACAMD", "ar": "الشركة العربية لادارة وتطوير الاصول", "sh": "العربية للاصول"}, {"t": "SUGR", "ar": "الدلتا للسكر", "sh": "الدلتا للسكر"}, {"t": "BQDC", "ar": "بنك القاهرة", "sh": "بنك القاهرة"}, {"t": "RUBX", "ar": "روبكس العالميه لتصنيع البلاستيك والاكريلك", "sh": "روبكس العالميه"}, {"t": "GTWL", "ar": "جولدن تكس للاصواف", "sh": "جولدن تكس للاصواف"}, {"t": "LUTS", "ar": "لوتس للتنمية والاستثمار الزراعى", "sh": "لوتس للتنمية"}, {"t": "SAUD", "ar": "بنك البركة مصر", "sh": "بنك البركة مصر"}, {"t": "BIOC", "ar": "جلاكسو سميثكلاين", "sh": "جلاكسو سميثكلاين"}, {"t": "EASB", "ar": "EAC المصرية العربية (ثمار) لتداول الاوراق المالية والسندات", "sh": "ثمار"}, {"t": "AMES", "ar": "الاسكندرية للخدمات الطبية - المركز الطبى الجديد - الاسكندرية", "sh": "الاسكندرية للخدمات"}, {"t": "TANM", "ar": "تنمية للاستثمار العقاري", "sh": "تنمية للاستثمار"}, {"t": "KRDI", "ar": "نهر الخير للتنمية والأستثمار الزراعى والخدمات البيئية", "sh": "نهر الخير للتنمية"}, {"t": "AREH", "ar": "المجموعه المصريه العقاريه", "sh": "المجموعه المصريه"}, {"t": "INFI", "ar": "الاسماعيلية الوطنية للصناعات الغذائية (فوديكو)", "sh": "الاسماعيلية الوطنية"}, {"t": "CCRS", "ar": "الخليجية الكندية للاستثمار العقاري العربي", "sh": "الخليجية الكندية"}, {"t": "MICH", "ar": "مصر لصناعة الكيماويات", "sh": "مصر للكيماويات"}, {"t": "KZPC", "ar": "كفر الزيات للمبيدات والكيماويات", "sh": "كفر الزيات"}, {"t": "CANA", "ar": "بنك قناة السويس شركة مساهمة مصرية", "sh": "بنك قناة السويس"}, {"t": "MOSC", "ar": "مصر للزيوت و الصابون", "sh": "مصر للزيوت"}, {"t": "MAAL", "ar": "مرسيليا المصرية الخليجية للاستثمار العقارى", "sh": "مرسيليا المصرية"}, {"t": "COPR", "ar": "كوبر للاستثمار التجارى و التطوير العقارى", "sh": "كوبر للاستثمار"}];
+var TVROWS=[{"t": "ABUK", "sh": "ابوقير للاسمدة"}, {"t": "ACAMD", "sh": "العربية للاصول"}, {"t": "ACAP", "sh": "A Capital"}, {"t": "ACGC", "sh": "العربية لحليج"}, {"t": "ACTF", "sh": "اكت فاينانشال"}, {"t": "ADIB", "sh": "مصرف أبو ظبي"}, {"t": "ADPC", "sh": "آراب ديري باندا"}, {"t": "ADRI", "sh": "أراب للتنمية"}, {"t": "AIDC", "sh": "ارابيا للاستثمار"}, {"t": "AIFI", "sh": "اطلس للاستثمار"}, {"t": "AIHC", "sh": "ارابيا انفستمنتس"}, {"t": "NIPH", "sh": "النيل للادوية"}, {"t": "AMER", "sh": "عامر جروب"}, {"t": "AMES", "sh": "الاسكندرية للخدمات"}, {"t": "AMIA", "sh": "الملتقي العربي"}, {"t": "AMOC", "sh": "الاسكندرية للزيوت"}, {"t": "EGAL", "sh": "مصر للألومنيوم"}, {"t": "DOMT", "sh": "دومتي"}, {"t": "ARAB", "sh": "المطورون العرب"}, {"t": "ARCC", "sh": "العربية للاسمنت"}, {"t": "AREH", "sh": "المجموعه"}, {"t": "ASPI", "sh": "اسباير كابيتال"}, {"t": "ATLC", "sh": "التوفيق للتأجير"}, {"t": "ATQA", "sh": "مصر الوطنية"}, {"t": "ALUM", "sh": "الالومنيوم"}, {"t": "BONY", "sh": "بنيان للتنمية"}, {"t": "BQDC", "sh": "بنك القاهرة"}, {"t": "BTFH", "sh": "بلتون القابضة"}, {"t": "CANA", "sh": "بنك قناة السويس"}, {"t": "CCAP", "sh": "القلعة"}, {"t": "CCRS", "sh": "الخليجية الكندية"}, {"t": "CERA", "sh": "ريماس"}, {"t": "HBCO", "sh": "هيبكو"}, {"t": "VLMRA", "sh": "فالمور"}, {"t": "CIEB", "sh": "كريدي اجريكول"}, {"t": "CLHO", "sh": "مستشفي"}, {"t": "CNFN", "sh": "كونتكت المالية"}, {"t": "COMI", "sh": "البنك التجاري"}, {"t": "COPR", "sh": "كوبر للاستثمار"}, {"t": "COSG", "sh": "القاهرة للزيوت"}, {"t": "QNBE", "sh": "بنك قطر الوطني"}, {"t": "CRST", "sh": "كرستمارك"}, {"t": "AFDI", "sh": "الاهلي للتنمية"}, {"t": "IRON", "sh": "الحديد والصلب المصرية"}, {"t": "DSCW", "sh": "دايس للملابس"}, {"t": "EASB", "sh": "ثمار"}, {"t": "EAST", "sh": "الشرقية ايسترن"}, {"t": "EBSC", "sh": "اصول إى إس بى"}, {"t": "EEII", "sh": "العربية للصناعات"}, {"t": "EFID", "sh": "ايديتا للصناعات"}, {"t": "EFIH", "sh": "اي فاينانس"}, {"t": "MOSC", "sh": "مصر للزيوت"}, {"t": "EGCH", "sh": "كيما"}, {"t": "SDTI", "sh": "شارم دريمز"}, {"t": "EGTS", "sh": "المصرية للمنتجعات"}, {"t": "EHDR", "sh": "المصريين للاسكان"}, {"t": "ELEC", "sh": "الكابلات"}, {"t": "ELKA", "sh": "القاهرة للاسكان"}, {"t": "ELSH", "sh": "الشمس للاسكان"}, {"t": "NHPS", "sh": "الوطنية للاسكان"}, {"t": "EMFD", "sh": "إعمار مصر"}, {"t": "EPCO", "sh": "إجيبكو"}, {"t": "ORAS", "sh": "اوراسكوم كونست"}, {"t": "ETRS", "sh": "المصرية لخدمات"}, {"t": "EXPA", "sh": "البنك المصري"}, {"t": "AALR", "sh": "العامة لاستصلاح"}, {"t": "MCQE", "sh": "مصر للاسمنت قنا"}, {"t": "FWRY", "sh": "فوري لتكنولوجيا"}, {"t": "GBCO", "sh": "جى بى كوربوريشن"}, {"t": "GDWA", "sh": "جدوى للتنمية"}, {"t": "GGCC", "sh": "الجيزة العامة"}, {"t": "GGRN", "sh": "جو جرين"}, {"t": "DTPP", "sh": "دلتا للطباعة"}, {"t": "AJWA", "sh": "اجواء للاغذية"}, {"t": "GTWL", "sh": "جولدن تكس"}, {"t": "GIHD", "sh": "الغربية الإسلامية"}, {"t": "HELI", "sh": "مصر الجديدة"}, {"t": "HRHO", "sh": "مجموعة اي اف جي"}, {"t": "ICFC", "sh": "الدولية للأسمدة"}, {"t": "ICID", "sh": "العالمية"}, {"t": "IEEC", "sh": "المشروعات"}, {"t": "IFAP", "sh": "الدولية"}, {"t": "INEG", "sh": "المجموعة"}, {"t": "ISMQ", "sh": "حديد وصلب مناجم"}, {"t": "ISPH", "sh": "ابن سينا فارما"}, {"t": "JUFO", "sh": "جهينة للصناعات"}, {"t": "KABO", "sh": "النصر للملابس"}, {"t": "KRDI", "sh": "نهر الخير"}, {"t": "KZPC", "sh": "كفر الزيات"}, {"t": "LCSW", "sh": "ليسيكو مصر"}, {"t": "LUTS", "sh": "لوتس للتنمية"}, {"t": "MAAL", "sh": "مرسيليا المصرية"}, {"t": "MASR", "sh": "مدينة مصر"}, {"t": "MBEG", "sh": "أم بي للهندسة"}, {"t": "MCRO", "sh": "ماكرو جروب"}, {"t": "MENA", "sh": "مينا للاستثمار"}, {"t": "MEPA", "sh": "العبوات الطبية"}, {"t": "MFPC", "sh": "موبكو للأسمدة"}, {"t": "MICH", "sh": "مصر للكيماويات"}, {"t": "ASCM", "sh": "اسيك للتعدين"}, {"t": "MOED", "sh": "المصرية لنظم"}, {"t": "BIOC", "sh": "جلاكسو سميثكلاين"}, {"t": "MPCO", "sh": "المنصورة"}, {"t": "MTIE", "sh": "ام.ام جروب"}, {"t": "MBSC", "sh": "مصر بنى سويف"}, {"t": "NCCW", "sh": "النصر للأعمال"}, {"t": "NINH", "sh": "مستشفى النزهه"}, {"t": "OCDI", "sh": "السادس من"}, {"t": "ODIN", "sh": "المصريين في"}, {"t": "OFH", "sh": "او بي المالية"}, {"t": "OIH", "sh": "اوراسكوم للاستثمار"}, {"t": "OLFI", "sh": "عبور لاند"}, {"t": "ORHD", "sh": "اوراسكوم للتنمية"}, {"t": "ORWE", "sh": "النساجون"}, {"t": "PHDC", "sh": "بالم هيلز"}, {"t": "PHGC", "sh": "Premium"}, {"t": "POUL", "sh": "القاهرة للدواجن"}, {"t": "PRCL", "sh": "العامة لمنتجات"}, {"t": "PRDC", "sh": "بايونيرز"}, {"t": "PRMH", "sh": "برايم القابضة"}, {"t": "RACC", "sh": "راية لخدمات"}, {"t": "RAYA", "sh": "راية القابضة"}, {"t": "RMDA", "sh": "العاشر من رمضان"}, {"t": "RREI", "sh": "اليكو"}, {"t": "RTVC", "sh": "رمكو"}, {"t": "RUBX", "sh": "روبكس العالميه"}, {"t": "PHAR", "sh": "المصرية الدولية"}, {"t": "SAUD", "sh": "بنك البركة مصر"}, {"t": "SIPC", "sh": "سبأ الدولية"}, {"t": "SKPC", "sh": "سيدى كرير"}, {"t": "SNFC", "sh": "الشرقية الوطنية"}, {"t": "MPRC", "sh": "الانتاج الاعلامى"}, {"t": "SPIN", "sh": "سبينالكس"}, {"t": "SPMD", "sh": "Speed Medical"}, {"t": "SVCE", "sh": "جنوب الوادى"}, {"t": "SWDY", "sh": "السويدى"}, {"t": "TALM", "sh": "Taaleem"}, {"t": "TANM", "sh": "تنمية للاستثمار"}, {"t": "TAQA", "sh": "طاقة عربية"}, {"t": "TMGH", "sh": "مجموعة طلعت"}, {"t": "MPCI", "sh": "ممفيس للادوية"}, {"t": "SCEM", "sh": "اسمنت سيناء"}, {"t": "SUGR", "sh": "الدلتا للسكر"}, {"t": "UEGC", "sh": "الصعيد العامة"}, {"t": "UNIP", "sh": "يونيفرسال"}, {"t": "VALU", "sh": "يو للتمويل"}, {"t": "VERT", "sh": "فرتيكا"}, {"t": "ETEL", "sh": "المصرية للاتصالات"}, {"t": "ZEOT", "sh": "الزيوت المستخلصة"}, {"t": "ZMID", "sh": "زهراء المعادي"}];
+var TVMODE=true;
+if(TVMODE){ROWS=TVROWS;document.body.className="tv";}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function money(v){if(v==null||!isFinite(v))return '—';
+  return Math.abs(v)<1?Number(v).toFixed(3):Number(v).toFixed(2);}
+function vol(v){if(v==null||!isFinite(v))return '—';return Math.round(v).toLocaleString('en-US');}
+function valFmt(v){if(v==null||!isFinite(v))return '—';return Math.round(v).toLocaleString('en-US');}
+function pct(v){if(v==null||!isFinite(v))return '—';return (v>0?'+':'')+Number(v).toFixed(2)+'%';}
+function isOpen(){
+  try{var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
+    var d=String(p.weekday||'').slice(0,3).toLowerCase();
+    if(['sun','mon','tue','wed','thu'].indexOf(d)<0)return false;
+    var m=parseInt(p.hour,10)*60+parseInt(p.minute,10);
+    return m>=570&&m<870;}catch(e){return false;}
+}
+var ABQ={}, TICK=4000;
+var DEFV=['307.00','+14.81%','312.69','305.00','37,614,141','306.50','307.00','37,614,141','73,015,448'];
+var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','القيمة'];
+var CLS=['nm','v last','v chg','v','v','v bidq','v bid','v ask','v askq','v valq'];
+function shortName(s){return String(s||'').replace(/\([^)]*\)/g,' ').replace(/شركة /g,'').replace(/\s*[-–]\s*/g,' ').replace(/\s+/g,' ').trim();}
+function dpOf(q){var p=q&&q.px;return (p!=null&&isFinite(p)&&Math.abs(p)<1)?3:2;}
+function px2(v,dp){if(v==null||!isFinite(v))return '—';return Number(v).toFixed(dp);}
+function cellVals(q){var dp=dpOf(q);
+  var sym=q&&q.s, vv=(sym&&VALS[sym]!=null)?VALS[sym]:q.val;
+  return [px2(q.px,dp),pct(q.chg),px2(q.hi,dp),px2(q.lo,dp),vol(q.tb),px2(q.b,dp),px2(q.a,dp),vol(q.ta),valFmt(vv)];}
+var meas=document.createElement('canvas').getContext('2d');
+function tw(txt,fs,w,fam){meas.font=(w||400)+' '+fs+'px '+(fam==='num'?'NumC,':'')+'AlexAr,sans-serif';return meas.measureText(txt).width;}
+var NB=(location.search.match(/[?&]nb=(\d)/)||[])[1];var NC=(location.search.match(/[?&]nc=(\d+)/)||[])[1];var NCOL=TVMODE?(NC?Math.max(2,Math.min(10,parseInt(NC,10))):3):(NB?Math.max(2,Math.min(4,parseInt(NB,10))):3);
+var NUMW=700, NAMEW=600;
+var CELLS=[], BY={}, LAST={}, LAY=null, LASTIDX='', TICK=900, CLOSED_TICK=12000, curTtl=900;
+function layout(){
+  var vw=document.documentElement.clientWidth||844, vh=document.documentElement.clientHeight||390;
+  var barH=document.getElementById('bar').getBoundingClientRect().height||14;
+  var availH=vh-barH-1, availW=vw-4;
+  var per=Math.ceil(ROWS.length/NCOL);
+  var counts=[],offs=[],acc=0;
+  for(var ci=0;ci<NCOL;ci++){var cn=Math.floor(ROWS.length/NCOL)+(ci<(ROWS.length%NCOL)?1:0);counts.push(cn);offs.push(acc);acc+=cn;}
+  var rowH=Math.max(5.5,availH/(per+1));
+  var blkW=(availW-4)/NCOL;
+  var vals=ROWS.map(function(s){var q=LAST[s.t];return q?cellVals(q):DEFV});
+  vals.push(DEFV);
+  var maxN=1;for(var i3=0;i3<ROWS.length;i3++){var t3=ROWS[i3].sh||shortName(ROWS[i3].ar||ROWS[i3].t);var w3=tw(t3,1,NAMEW,'name');if(w3>maxN)maxN=w3;}
+  var best=null;
+  for(var fs=Math.min(rowH*0.90,TVMODE?24:14); fs>=3.2; fs-=0.05){
+    var hfs=Math.max(3.4,Math.min(fs*0.95,rowH*0.78));
+    var vfs=fs*0.85;
+    var w=[0,0,0,0,0,0,0,0,0];
+    for(var k=0;k<9;k++){
+      var fk=(k===8)?vfs:fs;
+      var hw=tw(LAB[k+1],hfs,700,'name')+3; if(hw>w[k])w[k]=hw;
+      for(var i=0;i<vals.length;i++){var x=tw(vals[i][k],fk,NUMW,'num')+3;if(x>w[k])w[k]=x;}
+    }
+    var tot=w.reduce(function(a,b){return a+b},0);
+    if(tot+maxN*fs+4<=blkW){best={fs:fs,vfs:vfs,w:w,tot:tot,hfs:hfs};break;}
+  }
+  if(!best){var w9=[0,0,0,0,0,0,0,0,0];for(var k9=0;k9<9;k9++){w9[k9]=tw(LAB[k9+1],4,700,'name')+3;}best={fs:3.2,vfs:2.9,w:w9,tot:w9.reduce(function(a,b){return a+b},0),hfs:3.4};}
+  var mlen=[0,0,0,0,0,0,0,0,0];
+  for(var km=0;km<9;km++){ for(var im=0;im<vals.length;im++){ var Lm=String(vals[im][km]).length; if(Lm>mlen[km])mlen[km]=Lm; } }
+  var fs=best.fs, w=best.w, numTot=best.tot, hfs=best.hfs;
+  var nameW=Math.max(22,blkW-numTot);
+  var nfs=Math.min(fs*1.22,rowH*0.95,(nameW-4)/maxN);
+  return {fs:fs,vfs:(best.vfs||fs*0.85),w:w,hfs:hfs,nameW:nameW,nfs:nfs,rowH:rowH,per:per,counts:counts,offs:offs,availH:availH,availW:availW,blkW:blkW,maxN:maxN,mlen:mlen,
+          tpl:nameW.toFixed(1)+'px '+w.map(function(x){return x.toFixed(1)+'px'}).join(' ')};
+}
+function build(){
+  LAY=layout();
+  if(location.search.indexOf('dbg')>=0){document.title='fs='+LAY.fs.toFixed(2)+' nfs='+LAY.nfs.toFixed(2)+' ncol='+NCOL+' rows='+ROWS.length+' nameW='+LAY.nameW.toFixed(1)+' rowH='+LAY.rowH.toFixed(2);}
+  var wrap=document.getElementById('cols');
+  var h='';
+  for(var c=0;c<NCOL;c++){
+    var part=ROWS.slice(LAY.offs[c],LAY.offs[c]+LAY.counts[c]); if(!part.length)break;
+    var rHc=LAY.availH/(part.length+1);
+    h+='<div class="blk" style="grid-template-columns:'+LAY.tpl+';grid-auto-rows:'+rHc.toFixed(2)+'px">';
+    for(var k=0;k<10;k++){h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+LAY.hfs.toFixed(2)+'px">'+LAB[k]+'</div>';}
+    for(var i=0;i<part.length;i++){
+      var s=part[i], q=LAST[s.t], v=q?cellVals(q):['','','','','','','','',''];
+      var chg=(!q||q.chg==null)?'':(q.chg>0?' up':(q.chg<0?' dn':''));
+      var alt=i%2?';background:rgba(255,255,255,.018)':'';
+      h+='<div class="c nm" style="font-size:'+LAY.nfs.toFixed(2)+'px'+alt+'"><span class="nt">'+esc(s.sh||shortName(s.ar||s.t))+'</span></div>';
+      for(var k2=0;k2<9;k2++){
+        var cc=CLS[k2+1]+(k2===1?chg:'');
+        h+='<div class="c '+cc+'" style="font-size:'+(k2===8?LAY.vfs:LAY.fs).toFixed(2)+'px'+alt+'">'+v[k2]+'</div>';
+      }
+    }
+    h+='</div>';
+  }
+  wrap.innerHTML=h;
+  CELLS=[]; BY={};
+  var blocks=wrap.children;
+  for(var c2=0;c2<blocks.length;c2++){
+    var kids=blocks[c2].children;
+    for(var r=0;r<LAY.counts[c2];r++){
+      var base=10+r*10;
+      if(base+9>=kids.length) break;
+      var cells=[];
+      for(var k3=0;k3<9;k3++) cells.push(kids[base+1+k3]);
+      var s3=ROWS[LAY.offs[c2]+r];
+      var rec3={t:s3.t,cells:cells,chgEl:cells[1],cls:cells[1].className,last:cells.map(function(e){return e.textContent})};
+      CELLS.push(rec3); BY[s3.t]=rec3;
+    }
+  }
+  dbg();
+}
+function flash(el,up){
+  // The flash aaeeb817 used, unchanged: a 0.7s background wash on the cell
+  // itself. No extra layer, no stacking context, no box-shadow.
+  var c=up?'rgba(91,227,138,.55)':'rgba(255,128,133,.55)';
+  if(el.animate){
+    if(el._fa){ try{el._fa.cancel();}catch(e){} }
+    el._fa=el.animate([{backgroundColor:c},{backgroundColor:'rgba(0,0,0,0)'}],{duration:700,easing:'ease-out'});
+  } else { el.classList.remove('fu','fd'); el.classList.add(up?'fu':'fd'); }
+}
+// A changed number settles instead of snapping: a short opacity fade on the
+// cell itself. No transform, so nothing can shift or jitter the row.
+function settle(el){
+  if(!el.animate) return;
+  if(el._sa){ try{el._sa.cancel();}catch(e){} }
+  el._sa=el.animate([{opacity:.92},{opacity:1}],{duration:160,easing:'ease-out'});
+}
+var FITTING=false, OPS=[], RAF=0, NEEDFIT=false;
+function flushOps(){
+  RAF=0;
+  var ops=OPS; OPS=[];
+  for(var i=0;i<ops.length;i++){
+    var o=ops[i];
+    if(o.t!==undefined){
+      var had=o.el.textContent;
+      if(had!==o.t){ o.el.textContent=o.t; if(had) settle(o.el); }
+    }
+    if(o.c!==undefined) o.el.className=o.c;
+    if(o.f) flash(o.el,o.f);
+  }
+  if(NEEDFIT&&!FITTING){ NEEDFIT=false; FITTING=true; build(); setTimeout(function(){FITTING=false},300); }
+}
+function queueOp(o){ OPS.push(o); if(!RAF) RAF=requestAnimationFrame(flushOps); }
+function paint(rows){
+  for(var i=0;i<rows.length;i++){
+    var sp=rows[i].s, pv=LAST[sp]||{}, mm={}, kk;
+    for(kk in pv) mm[kk]=pv[kk];
+    for(kk in rows[i]){ if(rows[i][kk]!==null&&rows[i][kk]!==undefined) mm[kk]=rows[i][kk]; }
+    mm.s=sp;
+    var rec=BY[sp];
+    if(rec){
+      var v=cellVals(mm), ml=LAY?LAY.mlen:null;
+      for(var k=0;k<9;k++){
+        var txt=v[k], old=rec.last[k];
+        if(txt===old) continue;
+        if(ml&&txt.length>ml[k]) NEEDFIT=true;
+        if((k===0||k===5||k===6)&&old&&txt){
+          var a=parseFloat(String(old).replace(/,/g,'')), b=parseFloat(String(txt).replace(/,/g,''));
+          if(isFinite(a)&&isFinite(b)&&a!==b) queueOp({el:rec.cells[k],t:txt,f:b>a});
+          else queueOp({el:rec.cells[k],t:txt});
+        } else queueOp({el:rec.cells[k],t:txt});
+        rec.last[k]=txt;
+      }
+      var cls='c v chg'+(mm.chg>0?' up':(mm.chg<0?' dn':''));
+      if(rec.cls!==cls){ rec.cls=cls; queueOp({el:rec.chgEl,c:cls}); }
+    }
+    LAST[sp]=mm;
+  }
+}
+function paintIdx(list){
+  if(!list||!list.length) return;
+  var sig=list.slice(0,3).map(function(x){return x.k+':'+x.v+':'+x.ch}).join('|');
+  if(sig===LASTIDX) return;
+  LASTIDX=sig;
+  var h='<b>EGX Pulse</b><span>'+ROWS.length+' سهم متداول</span>';
+  list.slice(0,3).forEach(function(x){
+    var cls=(x.ch>0)?'u':(x.ch<0?'d':'');
+    h+='<span>'+esc(x.k)+' <b>'+Number(x.v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</b> <span class="'+cls+'">'+(x.ch>0?'+':'')+Number(x.ch).toFixed(2)+'%</span>';
+    if(x.k==='EGX30'||x.k==='EGX70'||x.k==='EGX100') h+=' <span class="iv" data-k="'+esc(x.k)+'">'+idxValText(x.k)+'</span>';
+    h+='</span>';
+  });
+  h+='<span class="cta">لايك واشتراك عشان نستمر</span>';
+  document.getElementById('bar').innerHTML=h;
+  paintIdxVal();
+}
+var M30=["ORAS", "ETEL", "COMI", "CCAP", "TMGH", "GBCO", "ISPH", "ABUK", "HRHO", "MFPC", "SKPC", "FWRY", "AMOC", "ORHD", "PHDC", "EAST", "RAYA", "JUFO", "BTFH", "HELI", "VLMRA", "EGAL", "EFID", "CLHO", "EFIH", "ADIB", "MCQE", "ALCN", "RMDA", "EMFD", "VLMR"];
+var M70=["MPCO", "MTIE", "MPCI", "POUL", "ARCC", "ARAB", "AMER", "TAQA", "NIPH", "ORWE", "ZMID", "ETRS", "NCCW", "KABO", "HDBK", "AIFI", "BONY", "OIH", "CSAG", "ATQA", "AMIA", "SVCE", "ELSH", "SCEM", "ISMA", "OCDI", "ZEOT", "PHAR", "ATLC", "SDTI", "GOUR", "SWDY", "EGTS", "COSG", "OFH", "MBSC", "AIDC", "AIHC", "EHDR", "MCRO", "ELEC", "MASR", "SIPC", "IEEC", "ICFC", "EGCH", "ASCM", "LCSW", "UEGC", "IDRE", "ASPI", "MPRC", "MEPA", "PRDC", "DSCW", "PRCL", "ACTF", "GPIM", "OBRI", "ELKA", "DAPH", "ISMQ", "EXPA", "VALU", "ENGC", "GDWA", "CIEB", "MOED", "CNFN", "UNIP"];
+var VALS={}, QSEEN={}, QMS_OPEN=2000, QMS_CLOSED=60000, QSYMS=null, IDXV={};
+// EGX100 is made up of the EGX30 and EGX70 constituents, so its trading value
+// is the sum of theirs. M100 is built once, after both lists are defined.
+var M100=M30.concat(M70);
+function valOpen(){
+  try{var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
+    var d=String(p.weekday||'').slice(0,3).toLowerCase();
+    if(['sun','mon','tue','wed','thu'].indexOf(d)<0)return false;
+    var m=parseInt(p.hour,10)*60+parseInt(p.minute,10);
+    return m>=540&&m<900;}catch(e){return false;}
+}
+function paintVal(){
+  for(var i=0;i<ROWS.length;i++){
+    var t=ROWS[i].t, rec=BY[t]; if(!rec) continue;
+    var txt=valFmt(VALS[t]), old=rec.last[8];
+    if(txt===old) continue;
+    if(LAY&&LAY.mlen&&txt.length>LAY.mlen[8]) NEEDFIT=true;
+    queueOp({el:rec.cells[8],t:txt});
+    rec.last[8]=txt;
+  }
+}
+function qFetch(syms){
+  var CH=150, parts=[];
+  for(var i=0;i<syms.length;i+=CH) parts.push(syms.slice(i,i+CH));
+  return Promise.all(parts.map(function(p){
+    return fetch('/api/q?symbols='+encodeURIComponent(p.join(',')),{cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); });
+  })).then(function(js){
+    for(var i=0;i<js.length;i++){
+      var rows=(js[i]&&js[i].rows)||[];
+      for(var j=0;j<rows.length;j++){
+        if(rows[j]&&rows[j].s){ VALS[rows[j].s]=rows[j].val; QSEEN[rows[j].s]=1; }
+      }
+    }
+  });
+}
+function idxVal(k){
+  var list=(k==='EGX30')?M30:(k==='EGX70')?M70:(k==='EGX100')?M100:null;
+  if(!list) return null;
+  var sum=0, seen=0;
+  for(var i=0;i<list.length;i++){
+    var v=VALS[list[i]];
+    if(v!=null&&isFinite(v)){ sum+=v; seen++; }
+  }
+  return {sum:sum, seen:seen, total:list.length};
+}
+function idxValText(k){
+  var r=idxVal(k);
+  if(!r||!r.seen) return '—';
+  if(r.seen<r.total) return '—';
+  return valFmt(r.sum);
+}
+function paintIdxVal(){
+  var els=document.querySelectorAll('#bar .iv');
+  for(var i=0;i<els.length;i++){
+    var k=els[i].getAttribute('data-k');
+    var txt=idxValText(k);
+    if(els[i].textContent!==txt) els[i].textContent=txt;
+  }
+}
+var QRETRY=0;
+function qPoll(){
+  if(!QSYMS){
+    var u=[];
+    for(var a=0;a<ROWS.length;a++){ if(u.indexOf(ROWS[a].t)<0) u.push(ROWS[a].t); }
+    for(var b=0;b<M30.length;b++){ if(u.indexOf(M30[b])<0) u.push(M30[b]); }
+    for(var c=0;c<M70.length;c++){ if(u.indexOf(M70[c])<0) u.push(M70[c]); }
+    QSYMS=u;
+  }
+  var all=QSYMS;
+  qFetch(all).then(function(){
+    paintVal();
+    paintIdxVal();
+    // /api/q sometimes comes back a few symbols short; ask for just those
+    // straight away instead of leaving them as «—» until the next cycle.
+    var miss=[];
+    for(var i=0;i<all.length;i++){ if(!QSEEN[all[i]]) miss.push(all[i]); }
+    if(miss.length && QRETRY<2){
+      QRETRY++;
+      setTimeout(function(){ qFetch(miss).then(paintVal).catch(function(){}); }, 1200);
+    } else { QRETRY=0; }
+    setTimeout(qPoll, valOpen()?QMS_OPEN:QMS_CLOSED);
+  }).catch(function(){ setTimeout(qPoll, 5000); });
+}
+var V=0, RETRY=0, TICKMS=700;
+function poll(){
+  var syms=ROWS.map(function(r){return r.t}), CH=150, parts=[];
+  for(var i=0;i<syms.length;i+=CH) parts.push(syms.slice(i,i+CH));
+  Promise.all(parts.map(function(p){
+    return fetch('/api/tick?symbols='+encodeURIComponent(p.join(','))+'&idx=1&v='+V,{cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); });
+  })).then(function(js){
+    var rows=[], idx=null, vs=[], ttl=900;
+    for(var i=0;i<js.length;i++){
+      var j=js[i];
+      if(!j||!j.ok) throw 0;
+      if(j.rows&&j.rows.length) rows=rows.concat(j.rows);
+      if(j.idx&&!idx) idx=j.idx;
+      if(j.v) vs.push(j.v);
+      if(j.ttl) ttl=j.ttl;
+    }
+    if(rows.length) paint(rows);
+    if(idx) paintIdx(idx);
+    if(vs.length) V=Math.min.apply(null,vs);
+    curTtl=ttl||900; RETRY=0;
+    setTimeout(poll, isOpen()?Math.max(TICKMS,curTtl):CLOSED_TICK);
+  })
+  .catch(function(){
+    RETRY=Math.min(RETRY+1,4);
+    setTimeout(poll, Math.min(12000,1000*Math.pow(2,RETRY)));
+  });
+}
+function depthSweep(){
+  var syms=ROWS.map(function(r){return r.t}), parts=[], SL=150;
+  for(var i=0;i<syms.length;i+=SL) parts.push(syms.slice(i,i+SL));
+  Promise.all(parts.map(function(p){
+    return fetch('/api/live?symbols='+encodeURIComponent(p.join(',')),{cache:'no-store'})
+      .then(function(r){ if(!r.ok) return null; return r.json(); }).catch(function(){ return null; });
+  })).then(function(res){
+    for(var i=0;i<res.length;i++){ var j=res[i]; if(j&&j.rows&&j.rows.length) paint(j.rows); }
+    setTimeout(depthSweep, isOpen()?2000:5000);
+  }).catch(function(){ setTimeout(depthSweep, 6000); });
+}
+function dbg(){}
+function primeDepth(){
+  var syms=ROWS.map(function(r){return r.t}), parts=[], SL=150;
+  for(var i=0;i<syms.length;i+=SL) parts.push(syms.slice(i,i+SL));
+  Promise.all(parts.map(function(p){
+    return fetch('/api/depthcache?symbols='+encodeURIComponent(p.join(',')),{cache:'no-store'})
+      .then(function(r){ if(!r.ok) return null; return r.json(); }).catch(function(){ return null; });
+  })).then(function(res){
+    for(var i=0;i<res.length;i++){
+      var j=res[i]; if(!j||!j.rows||!j.rows.length) continue;
+      var out=[];
+      for(var n=0;n<j.rows.length;n++){
+        var rr=j.rows[n], s2=rr[0], h=rr[1]||{};
+        out.push({s:s2,b:h.b,a:h.a,tb:h.tb,ta:h.ta});
+      }
+      if(out.length) paint(out);
+    }
+  });
+}
+function boot(){ build(); primeDepth(); poll(); qPoll(); setTimeout(depthSweep, 600); }
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(boot);}else{boot();}
+window.addEventListener('resize',function(){build()});
+</script>
+</body>
+</html>
