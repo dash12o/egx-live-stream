@@ -18,6 +18,12 @@ const W = Number(process.argv[4] || 1920);
 const H = Number(process.argv[5] || 1080);
 const PORT = process.env.CDP_PORT || 9222;
 const DPR = Number(process.env.DPR || 1);
+// Minimum gap between captures. The capture loop runs free of the output
+// cadence: it grabs a frame as soon as the browser can produce one, and the
+// writer below decides how many of those reach the pipe. Tying the capture
+// sleep to fps made the real rate 1/(capture_time + 1000/fps), which is why a
+// 4 fps setting measured ~2.9 fps on the runner.
+const CAPTURE_GAP_MS = Number(process.env.CAPTURE_GAP_MS || 40);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -155,6 +161,7 @@ let captures = 0;
 let written = 0;
 
 let captureErrors = 0;
+const startedAt = Date.now();
 
 async function captureLoop() {
   while (true) {
@@ -167,8 +174,11 @@ async function captureLoop() {
       captures++;
       captureErrors = 0;
       beat();
-      if (captures % 60 === 0) process.stderr.write(`captured=${captures} written=${written}\n`);
-      await sleep(Math.max(80, Math.round(1000 / fps)));
+      if (captures % 60 === 0) {
+        const secs = (Date.now() - startedAt) / 1000;
+        process.stderr.write(`captured=${captures} written=${written} capfps=${(captures / secs).toFixed(2)} outfps=${(written / secs).toFixed(2)}\n`);
+      }
+      await sleep(CAPTURE_GAP_MS);
     } catch (e) {
       captureErrors++;
       process.stderr.write(`capture error (${captureErrors}): ${e.message}\n`);
