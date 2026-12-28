@@ -168,8 +168,8 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
     -f image2pipe -framerate "$FPS" -i - \
     -f lavfi -i anullsrc \
     -vf "scale=1920:1080:flags=lanczos" \
-    -c:v libx264 -preset veryfast -pix_fmt yuv420p \
-    -r 25 -g 50 -b:v 4500k -maxrate 5000k -bufsize 10000k \
+    -c:v libx264 -preset superfast -pix_fmt yuv420p \
+    -r 12 -g 24 -b:v 4500k -maxrate 5000k -bufsize 10000k \
     -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
     "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log &
   PIPE_PID=$!
