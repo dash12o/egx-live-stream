@@ -203,13 +203,13 @@ function queueOp(o){ OPS.push(o); if(!RAF) RAF=requestAnimationFrame(flushOps); 
 // numbers until the 20-minute reload). If not a single cell changes for 30s
 // the page reloads itself: worst case is half a minute of a stale board
 // instead of twenty.
-var LAST_MUT=Date.now();
+var LAST_MUT=Date.now(); var LAST_OK=Date.now();
 try{
   new MutationObserver(function(){ LAST_MUT=Date.now(); })
     .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true});
 }catch(e){}
 setInterval(function(){
-  if(Date.now()-LAST_MUT>30000){ try{ location.reload(); }catch(e){} }
+  if(Date.now()-LAST_OK>30000){ try{ location.reload(); }catch(e){} }
 },5000);
 function paint(rows){
   for(var i=0;i<rows.length;i++){
@@ -359,7 +359,7 @@ function poll(){
     if(rows.length) paint(rows);
     if(idx) paintIdx(idx);
     if(vs.length) V=Math.min.apply(null,vs);
-    curTtl=ttl||900; RETRY=0;
+    LAST_OK=Date.now(); curTtl=ttl||900; RETRY=0;
     setTimeout(poll, isOpen()?Math.max(TICKMS,curTtl):CLOSED_TICK);
   })
   .catch(function(){
