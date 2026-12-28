@@ -24,8 +24,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 .cols{flex:1 1 auto;display:flex;flex-direction:row;min-height:0;gap:2px}
 .blk{flex:1 1 0;min-width:0;display:grid;align-content:start;border-left:1px solid var(--line2);overflow:hidden}
 .blk:last-child{border-left:0}
-.c{position:relative;isolation:isolate;min-width:0;overflow:hidden;white-space:nowrap;padding:0 1px;border-bottom:0.5px solid var(--line);border-left:0.5px solid var(--line2);display:flex;align-items:center;font-variant-numeric:tabular-nums}
-.c::before{content:"";position:absolute;inset:0;z-index:-1;background-color:transparent;pointer-events:none;border-radius:0}
+.c{min-width:0;overflow:hidden;white-space:nowrap;padding:0 1px;border-bottom:0.5px solid var(--line);border-left:0.5px solid var(--line2);display:flex;align-items:center;font-variant-numeric:tabular-nums}
 .c:last-child{border-left:0}
 .h{color:var(--head);font-weight:700;background:rgba(255,255,255,.055);border-bottom:0.5px solid rgba(255,255,255,.24);justify-content:center;padding:0 1px}
 .c.nm{justify-content:flex-start;direction:rtl;text-align:right;padding-right:2px}
@@ -37,33 +36,32 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 .c.valq{color:#FFD24A;font-weight:700}
 .c.ask{color:var(--dn)}.c.askq{color:#C79A9D;font-weight:600}
 .alt .c{background:rgba(255,255,255,.018)}
-@keyframes fu{0%{background-color:rgba(0,230,118,.34);box-shadow:inset 0 0 0 1px rgba(0,230,118,.85)}55%{background-color:rgba(0,230,118,.18);box-shadow:inset 0 0 0 1px rgba(0,230,118,.45)}100%{background-color:rgba(0,0,0,0);box-shadow:inset 0 0 0 1px rgba(0,230,118,0)}}
-@keyframes fd{0%{background-color:rgba(255,23,68,.34);box-shadow:inset 0 0 0 1px rgba(255,23,68,.85)}55%{background-color:rgba(255,23,68,.18);box-shadow:inset 0 0 0 1px rgba(255,23,68,.45)}100%{background-color:rgba(0,0,0,0);box-shadow:inset 0 0 0 1px rgba(255,23,68,0)}}
-.c.fu::before{animation:fu 1.5s ease-out}.c.fd::before{animation:fd 1.5s ease-out}
+@keyframes fu{0%{background-color:rgba(63,191,106,.55)}100%{background-color:rgba(0,0,0,0)}}
+@keyframes fd{0%{background-color:rgba(229,85,90,.55)}100%{background-color:rgba(0,0,0,0)}}
+.c.fu{animation:fu .7s ease-out}.c.fd{animation:fd .7s ease-out}
 
 /* bright theme: pure white text, bold names+numbers, stronger separators, lighter colours */
-:root{--txt:#F7FAFC;--head:#FFFFFF;--up:#00E676;--dn:#FF1744;--muted:#D7DFE7;--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.13)}
+:root{--txt:#F7FAFC;--head:#FFFFFF;--up:#19D26B;--dn:#FF4D5A;--muted:#D7DFE7;--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.13)}
 .c.nm{color:#FFFFFF;font-weight:600}
 .c.v{color:#F7FAFC;font-weight:700}
 .c.last{color:#FFFFFF;font-weight:700}
-.c.up{color:#00E676}.c.dn{color:#FF1744}
-.c.bid{color:#00E676}.c.bidq{color:#A9F0C4}.c.ask{color:#FF1744}.c.askq{color:#FFC2C8}
+.c.up{color:#19D26B}.c.dn{color:#FF4D5A}
+.c.bid{color:#19D26B}.c.bidq{color:#A9F0C4}.c.ask{color:#FF4D5A}.c.askq{color:#FFC2C8}
 .c.valq{color:#FFD24A;font-weight:700}
 .h{color:#FFFFFF;background:rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.52)}
 .bar{color:#F7FAFC}.bar b{color:#FFFFFF}
 
-.tv .bar{font-size:15px;gap:12px;padding:4px 6px 2px;align-items:center}
-.tv .bar .cta{color:#FFFFFF;font-weight:800;font-size:22px;line-height:1.25;margin-left:auto;padding-left:16px;padding-right:2px;direction:rtl;white-space:nowrap}
+.tv .bar{font-size:15px;gap:14px;padding:0 6px 3px}
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="bar" id="bar"><b>EGX Pulse</b><span class="cta">لايك واشتراك عشان نستمر</span></div>
+  <div class="bar" id="bar"><b>EGX Pulse</b></div>
   <div class="cols" id="cols"></div>
 </div>
 <script>
 var ROWS=[{"t": "ABUK", "ar": "ابوقير للاسمدة والصناعات الكيماوية", "sh": "ابوقير للاسمدة"}, {"t": "ACTF", "ar": "اكت فاينانشال للاستشارات", "sh": "اكت فاينانشال"}, {"t": "ADIB", "ar": "مصرف أبو ظبي الأسلامي- مصر", "sh": "مصرف أبو ظبي"}, {"t": "AIDC", "ar": "ارابيا للاستثمار والتنمية", "sh": "ارابيا للاستثمار"}, {"t": "AIFI", "ar": "اطلس للاستثمار والصناعات الغذائية", "sh": "اطلس للاستثمار"}, {"t": "AIHC", "ar": "ارابيا انفستمنتس هولدنج", "sh": "ارابيا انفستمنتس"}, {"t": "ALCN", "ar": "الاسكندرية لتداول الحاويات والبضائع", "sh": "الاسكندرية لتداول"}, {"t": "AMER", "ar": "(مجموعة عامر القابضة (عامر جروب", "sh": "عامر جروب"}, {"t": "AMIA", "ar": "الملتقي العربي للاستثمارات", "sh": "الملتقي العربي"}, {"t": "AMOC", "ar": "الاسكندرية للزيوت المعدنية", "sh": "الاسكندرية للزيوت"}, {"t": "ARAB", "ar": "المطورون العرب القابضة", "sh": "المطورون العرب"}, {"t": "ARCC", "ar": "العربية للاسمنت", "sh": "العربية للاسمنت"}, {"t": "ASCM", "ar": "اسيك للتعدين    -  اسكوم", "sh": "اسيك للتعدين اسكوم"}, {"t": "ASPI", "ar": "اسباير كابيتال القابضة للاستثمارات المالية", "sh": "اسباير كابيتال"}, {"t": "ATLC", "ar": "A.T.LEASEالتوفيق للتأجير التمويلي -أية.تي.ليس", "sh": "التوفيق للتأجير"}, {"t": "ATQA", "ar": "مصر الوطنية للصلب - عتاقة", "sh": "مصر الوطنية للصلب"}, {"t": "BONY", "ar": "بنيان للتنمية والتجارة", "sh": "بنيان للتنمية"}, {"t": "BTFH", "ar": "بلتون القابضة", "sh": "بلتون القابضة"}, {"t": "CCAP", "ar": "القلعة للاستثمارات المالية", "sh": "القلعة للاستثمارات"}, {"t": "CIEB", "ar": "بنك كريدي اجريكول مصر", "sh": "كريدي اجريكول"}, {"t": "CLHO", "ar": "شركة مستشفي كليوباترا", "sh": "مستشفي كليوباترا"}, {"t": "CNFN", "ar": "كونتكت المالية القابضة", "sh": "كونتكت المالية"}, {"t": "COMI", "ar": "البنك التجاري الدولي -مصر (سى اى بى )", "sh": "البنك التجاري"}, {"t": "COSG", "ar": "القاهرة للزيوت والصابون", "sh": "القاهرة للزيوت"}, {"t": "CSAG", "ar": "القناة للتوكيلات الملاحية", "sh": "القناة للتوكيلات"}, {"t": "DAPH", "ar": "التعمير والاستشارات الهندسية", "sh": "التعمير"}, {"t": "DSCW", "ar": "دايس للملابس الجاهزة", "sh": "دايس للملابس"}, {"t": "EAST", "ar": "الشرقية - ايسترن كومباني", "sh": "الشرقية ايسترن"}, {"t": "EFID", "ar": "ايديتا للصناعات الغذائية", "sh": "ايديتا للصناعات"}, {"t": "EFIH", "ar": "اي فاينانس للاستثمارات المالية والرقمية", "sh": "اي فاينانس"}, {"t": "EGAL", "ar": "مصر للالومنيوم", "sh": "مصر للالومنيوم"}, {"t": "EGCH", "ar": "الصناعات الكيماوية المصرية - كيما", "sh": "كيما"}, {"t": "EGTS", "ar": "المصرية للمنتجعات السياحية", "sh": "المصرية للمنتجعات"}, {"t": "EHDR", "ar": "المصريين للاسكان والتنمية والتعمير", "sh": "المصريين للاسكان"}, {"t": "ELEC", "ar": "الكابلات الكهربائية المصرية", "sh": "الكابلات"}, {"t": "ELKA", "ar": "القاهرة للاسكان والتعمير", "sh": "القاهرة للاسكان"}, {"t": "ELSH", "ar": "الشمس للاسكان والتعمير", "sh": "الشمس للاسكان"}, {"t": "EMFD", "ar": "إعمار مصر للتنمية", "sh": "إعمار مصر"}, {"t": "ENGC", "ar": "الصناعات الهندسية المعمارية للانشاء والتعمير - ايكون", "sh": "الصناعات الهندسية"}, {"t": "ETEL", "ar": "المصرية للاتصالات", "sh": "المصرية للاتصالات"}, {"t": "ETRS", "ar": "المصرية لخدمات النقل والتجارة ايجيترانس نوسكو", "sh": "المصرية لخدمات"}, {"t": "EXPA", "ar": "البنك المصري لتنمية الصادرات", "sh": "البنك المصري"}, {"t": "FWRY", "ar": "فوري لتكنولوجيا البنوك والمدفوعات الالكترونية", "sh": "فوري لتكنولوجيا"}, {"t": "GBCO", "ar": "جى بى كوربوريشن", "sh": "جى بى كوربوريشن"}, {"t": "GDWA", "ar": "جدوى للتنمية الصناعية", "sh": "جدوى للتنمية"}, {"t": "HDBK", "ar": "بنك التعمير والاسكان", "sh": "بنك التعمير"}, {"t": "HELI", "ar": "مصر الجديدة للاسكان والتعمير", "sh": "مصر الجديدة"}, {"t": "HRHO", "ar": "مجموعة اي اف جي القابضة", "sh": "مجموعة اي اف جي"}, {"t": "ICFC", "ar": "الدولية للأسمدة والكيماويات", "sh": "الدولية للأسمدة"}, {"t": "IDRE", "ar": "الاسماعيلية الجديدة للتطوير والتنمية العمرانية-شركة منقسمة", "sh": "الاسماعيلية الجديدة"}, {"t": "IEEC", "ar": "المشروعات الصناعية والهندسية", "sh": "المشروعات الصناعية"}, {"t": "ISMA", "ar": "الاسماعيلية مصر للدواجن", "sh": "الاسماعيلية مصر"}, {"t": "ISMQ", "ar": "الحديد والصلب للمناجم والمحاجر", "sh": "الحديد والصلب"}, {"t": "ISPH", "ar": "ابن سينا فارما", "sh": "ابن سينا فارما"}, {"t": "JUFO", "ar": "جهينة للصناعات الغذائية", "sh": "جهينة للصناعات"}, {"t": "KABO", "ar": "النصر للملابس والمنسوجات - كابو", "sh": "النصر للملابس"}, {"t": "LCSW", "ar": "ليسيكو مصر", "sh": "ليسيكو مصر"}, {"t": "MASR", "ar": "مدينة مصر للاسكان والتعمير", "sh": "مدينة مصر"}, {"t": "MBSC", "ar": "مصر بنى سويف للاسمنت", "sh": "مصر بنى سويف"}, {"t": "MCQE", "ar": "مصر للاسمنت - قنا", "sh": "مصر للاسمنت قنا"}, {"t": "MCRO", "ar": "ماكرو جروب للمستحضرات الطبية-ماكرو كابيتال", "sh": "ماكرو جروب"}, {"t": "MEPA", "ar": "العبوات الطبية", "sh": "العبوات الطبية"}, {"t": "MFPC", "ar": "مصر لإنتاج الأسمدة - موبكو", "sh": "مصر لإنتاج الأسمدة"}, {"t": "MOED", "ar": "المصرية لنظم التعليم الحديثة", "sh": "المصرية لنظم"}, {"t": "MPCI", "ar": "ممفيس للادوية والصناعات الكيماوية", "sh": "ممفيس للادوية"}, {"t": "MPCO", "ar": "المنصورة للدواجن", "sh": "المنصورة للدواجن"}, {"t": "MPRC", "ar": "المصريه لمدينة الانتاج الاعلامى", "sh": "الانتاج الاعلامى"}, {"t": "MTIE", "ar": "ام.ام جروب للصناعة والتجارة العالمية", "sh": "ام.ام جروب للصناعة"}, {"t": "NCCW", "ar": "شركة النصر للأعمال المدنية", "sh": "النصر للأعمال"}, {"t": "NIPH", "ar": "النيل للادوية والصناعات الكيماوية - النيل", "sh": "النيل للادوية"}, {"t": "OBRI", "ar": "العبور للاستثمار العقارى", "sh": "العبور للاستثمار"}, {"t": "OCDI", "ar": "السادس من اكتوبر للتنميه والاستثمار- سوديك", "sh": "السادس من اكتوبر"}, {"t": "OFH", "ar": "او بي المالية القابضة", "sh": "او بي المالية"}, {"t": "OIH", "ar": "اوراسكوم للاستثمار القابضه", "sh": "اوراسكوم للاستثمار"}, {"t": "ORAS", "ar": "اوراسكوم كونستراكشون بي ال سي", "sh": "اوراسكوم كونست"}, {"t": "ORHD", "ar": "اوراسكوم للتنمية مصر", "sh": "اوراسكوم للتنمية"}, {"t": "ORWE", "ar": "النساجون الشرقيون للسجاد", "sh": "النساجون الشرقيون"}, {"t": "PHAR", "ar": "المصرية الدولية للصناعات الدوائية - ايبيكو", "sh": "المصرية الدولية"}, {"t": "PHDC", "ar": "بالم هيلز للتعمير", "sh": "بالم هيلز"}, {"t": "POUL", "ar": "القاهرة للدواجن", "sh": "القاهرة للدواجن"}, {"t": "PRCL", "ar": "العامة لمنتجات الخزف والصيني", "sh": "العامة لمنتجات"}, {"t": "PRDC", "ar": "بايونيرز بروبرتيز للتنمية العمرانية بي ار اي جروب", "sh": "بايونيرز"}, {"t": "RAYA", "ar": "راية القابضة للأستثمارات المالية", "sh": "راية القابضة"}, {"t": "RMDA", "ar": "العاشر من رمضان للصناعات الدوائية والمستحضرات تشخيصية-راميدا", "sh": "العاشر من رمضان"}, {"t": "SCEM", "ar": "اسمنت سيناء", "sh": "اسمنت سيناء"}, {"t": "SDTI", "ar": "شارم دريمز للاستثمار السياحى", "sh": "شارم دريمز"}, {"t": "SIPC", "ar": "سبأ الدولية للأدوية والصناعات الكيماوية", "sh": "سبأ الدولية"}, {"t": "SKPC", "ar": "سيدى كرير للبتروكيماويات - سيدبك", "sh": "سيدى كرير"}, {"t": "SVCE", "ar": "جنوب الوادى للاسمنت", "sh": "جنوب الوادى"}, {"t": "SWDY", "ar": "السويدى اليكتريك", "sh": "السويدى اليكتريك"}, {"t": "TAQA", "ar": "طاقة عربية", "sh": "طاقة عربية"}, {"t": "TMGH", "ar": "مجموعة طلعت مصطفى القابضة", "sh": "مجموعة طلعت مصطفى"}, {"t": "UEGC", "ar": "الصعيد العامة للمقاولات والاستثمار العقاري SCCD", "sh": "الصعيد العامة"}, {"t": "UNIP", "ar": "يونيفرسال لصناعة مواد التعبئة و التغليف و الورق - يونيباك", "sh": "يونيفرسال لصناعة"}, {"t": "VALU", "ar": "يو للتمويل الاستهلاكى", "sh": "يو للتمويل"}, {"t": "ZEOT", "ar": "الزيوت المستخلصة ومنتجاتها", "sh": "الزيوت المستخلصة"}, {"t": "ZMID", "ar": "زهراء المعادي للاستثمار والتعمير", "sh": "زهراء المعادي"}, {"t": "CRST", "ar": "كرستمارك للمقاولات والتطوير العقاري", "sh": "كرستمارك للمقاولات"}, {"t": "ACAMD", "ar": "الشركة العربية لادارة وتطوير الاصول", "sh": "العربية للاصول"}, {"t": "SUGR", "ar": "الدلتا للسكر", "sh": "الدلتا للسكر"}, {"t": "BQDC", "ar": "بنك القاهرة", "sh": "بنك القاهرة"}, {"t": "RUBX", "ar": "روبكس العالميه لتصنيع البلاستيك والاكريلك", "sh": "روبكس العالميه"}, {"t": "GTWL", "ar": "جولدن تكس للاصواف", "sh": "جولدن تكس للاصواف"}, {"t": "LUTS", "ar": "لوتس للتنمية والاستثمار الزراعى", "sh": "لوتس للتنمية"}, {"t": "SAUD", "ar": "بنك البركة مصر", "sh": "بنك البركة مصر"}, {"t": "BIOC", "ar": "جلاكسو سميثكلاين", "sh": "جلاكسو سميثكلاين"}, {"t": "EASB", "ar": "EAC المصرية العربية (ثمار) لتداول الاوراق المالية والسندات", "sh": "ثمار"}, {"t": "AMES", "ar": "الاسكندرية للخدمات الطبية - المركز الطبى الجديد - الاسكندرية", "sh": "الاسكندرية للخدمات"}, {"t": "TANM", "ar": "تنمية للاستثمار العقاري", "sh": "تنمية للاستثمار"}, {"t": "KRDI", "ar": "نهر الخير للتنمية والأستثمار الزراعى والخدمات البيئية", "sh": "نهر الخير للتنمية"}, {"t": "AREH", "ar": "المجموعه المصريه العقاريه", "sh": "المجموعه المصريه"}, {"t": "INFI", "ar": "الاسماعيلية الوطنية للصناعات الغذائية (فوديكو)", "sh": "الاسماعيلية الوطنية"}, {"t": "CCRS", "ar": "الخليجية الكندية للاستثمار العقاري العربي", "sh": "الخليجية الكندية"}, {"t": "MICH", "ar": "مصر لصناعة الكيماويات", "sh": "مصر للكيماويات"}, {"t": "KZPC", "ar": "كفر الزيات للمبيدات والكيماويات", "sh": "كفر الزيات"}, {"t": "CANA", "ar": "بنك قناة السويس شركة مساهمة مصرية", "sh": "بنك قناة السويس"}, {"t": "MOSC", "ar": "مصر للزيوت و الصابون", "sh": "مصر للزيوت"}, {"t": "MAAL", "ar": "مرسيليا المصرية الخليجية للاستثمار العقارى", "sh": "مرسيليا المصرية"}, {"t": "COPR", "ar": "كوبر للاستثمار التجارى و التطوير العقارى", "sh": "كوبر للاستثمار"}];
-var TVROWS=[{"t": "ABUK", "sh": "ابوقير للاسمدة"}, {"t": "ACAMD", "sh": "العربية للاصول"}, {"t": "ACAP", "sh": "A Capital"}, {"t": "ACGC", "sh": "العربية لحليج"}, {"t": "ACTF", "sh": "اكت فاينانشال"}, {"t": "ADIB", "sh": "مصرف أبو ظبي"}, {"t": "ADPC", "sh": "آراب ديري باندا"}, {"t": "ADRI", "sh": "أراب للتنمية"}, {"t": "AIDC", "sh": "ارابيا للاستثمار"}, {"t": "AIFI", "sh": "اطلس للاستثمار"}, {"t": "AIHC", "sh": "ارابيا انفستمنتس"}, {"t": "NIPH", "sh": "النيل للادوية"}, {"t": "AMER", "sh": "عامر جروب"}, {"t": "AMES", "sh": "الاسكندرية للخدمات"}, {"t": "AMIA", "sh": "الملتقي العربي"}, {"t": "AMOC", "sh": "الاسكندرية للزيوت"}, {"t": "EGAL", "sh": "مصر للألومنيوم"}, {"t": "DOMT", "sh": "دومتي"}, {"t": "ARAB", "sh": "المطورون العرب"}, {"t": "ARCC", "sh": "العربية للاسمنت"}, {"t": "AREH", "sh": "المجموعه"}, {"t": "ASPI", "sh": "اسباير كابيتال"}, {"t": "ATLC", "sh": "التوفيق للتأجير"}, {"t": "ATQA", "sh": "مصر الوطنية"}, {"t": "ALUM", "sh": "الالومنيوم"}, {"t": "BONY", "sh": "بنيان للتنمية"}, {"t": "BQDC", "sh": "بنك القاهرة"}, {"t": "BTFH", "sh": "بلتون القابضة"}, {"t": "CANA", "sh": "بنك قناة السويس"}, {"t": "CCAP", "sh": "القلعة"}, {"t": "CCRS", "sh": "الخليجية الكندية"}, {"t": "CERA", "sh": "ريماس"}, {"t": "HBCO", "sh": "هيبكو"}, {"t": "VLMRA", "sh": "فالمور"}, {"t": "CIEB", "sh": "كريدي اجريكول"}, {"t": "CLHO", "sh": "مستشفي"}, {"t": "CNFN", "sh": "كونتكت المالية"}, {"t": "COMI", "sh": "البنك التجاري"}, {"t": "COPR", "sh": "كوبر للاستثمار"}, {"t": "COSG", "sh": "القاهرة للزيوت"}, {"t": "QNBE", "sh": "بنك قطر الوطني"}, {"t": "CRST", "sh": "كرستمارك"}, {"t": "AFDI", "sh": "الاهلي للتنمية"}, {"t": "IRON", "sh": "الحديد والصلب المصرية"}, {"t": "DSCW", "sh": "دايس للملابس"}, {"t": "EASB", "sh": "ثمار"}, {"t": "EAST", "sh": "الشرقية ايسترن"}, {"t": "EBSC", "sh": "اصول إى إس بى"}, {"t": "EEII", "sh": "العربية للصناعات"}, {"t": "EFID", "sh": "ايديتا للصناعات"}, {"t": "EFIH", "sh": "اي فاينانس"}, {"t": "MOSC", "sh": "مصر للزيوت"}, {"t": "EGCH", "sh": "كيما"}, {"t": "SDTI", "sh": "شارم دريمز"}, {"t": "EGTS", "sh": "المصرية للمنتجعات"}, {"t": "EHDR", "sh": "المصريين للاسكان"}, {"t": "ELEC", "sh": "الكابلات"}, {"t": "ELKA", "sh": "القاهرة للاسكان"}, {"t": "ELSH", "sh": "الشمس للاسكان"}, {"t": "NHPS", "sh": "الوطنية للاسكان"}, {"t": "EMFD", "sh": "إعمار مصر"}, {"t": "EPCO", "sh": "إجيبكو"}, {"t": "ORAS", "sh": "اوراسكوم كونست"}, {"t": "ETRS", "sh": "المصرية لخدمات"}, {"t": "EXPA", "sh": "البنك المصري"}, {"t": "AALR", "sh": "العامة لاستصلاح"}, {"t": "MCQE", "sh": "مصر للاسمنت قنا"}, {"t": "FWRY", "sh": "فوري لتكنولوجيا"}, {"t": "GBCO", "sh": "جى بى كوربوريشن"}, {"t": "GDWA", "sh": "جدوى للتنمية"}, {"t": "GGCC", "sh": "الجيزة العامة"}, {"t": "GGRN", "sh": "جو جرين"}, {"t": "DTPP", "sh": "دلتا للطباعة"}, {"t": "AJWA", "sh": "اجواء للاغذية"}, {"t": "GTWL", "sh": "جولدن تكس"}, {"t": "GIHD", "sh": "الغربية الإسلامية"}, {"t": "HELI", "sh": "مصر الجديدة"}, {"t": "HRHO", "sh": "مجموعة اي اف جي"}, {"t": "ICFC", "sh": "الدولية للأسمدة"}, {"t": "ICID", "sh": "العالمية"}, {"t": "IEEC", "sh": "المشروعات"}, {"t": "IFAP", "sh": "الدولية"}, {"t": "INEG", "sh": "المجموعة"}, {"t": "ISMQ", "sh": "حديد وصلب مناجم"}, {"t": "ISPH", "sh": "ابن سينا فارما"}, {"t": "JUFO", "sh": "جهينة للصناعات"}, {"t": "KABO", "sh": "النصر للملابس"}, {"t": "KRDI", "sh": "نهر الخير"}, {"t": "KZPC", "sh": "كفر الزيات"}, {"t": "LCSW", "sh": "ليسيكو مصر"}, {"t": "LUTS", "sh": "لوتس للتنمية"}, {"t": "MAAL", "sh": "مرسيليا المصرية"}, {"t": "MASR", "sh": "مدينة مصر"}, {"t": "MBEG", "sh": "أم بي للهندسة"}, {"t": "MCRO", "sh": "ماكرو جروب"}, {"t": "MENA", "sh": "مينا للاستثمار"}, {"t": "MEPA", "sh": "العبوات الطبية"}, {"t": "MFPC", "sh": "موبكو للأسمدة"}, {"t": "MICH", "sh": "مصر للكيماويات"}, {"t": "ASCM", "sh": "اسيك للتعدين"}, {"t": "MOED", "sh": "المصرية لنظم"}, {"t": "BIOC", "sh": "جلاكسو سميثكلاين"}, {"t": "MPCO", "sh": "المنصورة"}, {"t": "MTIE", "sh": "ام.ام جروب"}, {"t": "MBSC", "sh": "مصر بنى سويف"}, {"t": "NCCW", "sh": "النصر للأعمال"}, {"t": "NINH", "sh": "مستشفى النزهه"}, {"t": "OCDI", "sh": "السادس من"}, {"t": "ODIN", "sh": "المصريين في"}, {"t": "OFH", "sh": "او بي المالية"}, {"t": "OIH", "sh": "اوراسكوم للاستثمار"}, {"t": "OLFI", "sh": "عبور لاند"}, {"t": "ORHD", "sh": "اوراسكوم للتنمية"}, {"t": "ORWE", "sh": "النساجون"}, {"t": "PHDC", "sh": "بالم هيلز"}, {"t": "PHGC", "sh": "Premium"}, {"t": "POUL", "sh": "القاهرة للدواجن"}, {"t": "PRCL", "sh": "العامة لمنتجات"}, {"t": "PRDC", "sh": "بايونيرز"}, {"t": "PRMH", "sh": "برايم القابضة"}, {"t": "RACC", "sh": "راية لخدمات"}, {"t": "RAYA", "sh": "راية القابضة"}, {"t": "RMDA", "sh": "العاشر من رمضان"}, {"t": "RREI", "sh": "اليكو"}, {"t": "RTVC", "sh": "رمكو"}, {"t": "RUBX", "sh": "روبكس العالميه"}, {"t": "PHAR", "sh": "المصرية الدولية"}, {"t": "SAUD", "sh": "بنك البركة مصر"}, {"t": "SIPC", "sh": "سبأ الدولية"}, {"t": "SKPC", "sh": "سيدى كرير"}, {"t": "SNFC", "sh": "الشرقية الوطنية"}, {"t": "MPRC", "sh": "الانتاج الاعلامى"}, {"t": "SPIN", "sh": "سبينالكس"}, {"t": "SPMD", "sh": "Speed Medical"}, {"t": "SVCE", "sh": "جنوب الوادى"}, {"t": "SWDY", "sh": "السويدى"}, {"t": "TALM", "sh": "Taaleem"}, {"t": "TANM", "sh": "تنمية للاستثمار"}, {"t": "TAQA", "sh": "طاقة عربية"}, {"t": "TMGH", "sh": "مجموعة طلعت"}, {"t": "MPCI", "sh": "ممفيس للادوية"}, {"t": "SCEM", "sh": "اسمنت سيناء"}, {"t": "SUGR", "sh": "الدلتا للسكر"}, {"t": "UEGC", "sh": "الصعيد العامة"}, {"t": "UNIP", "sh": "يونيفرسال"}, {"t": "VALU", "sh": "يو للتمويل"}, {"t": "VERT", "sh": "فرتيكا"}, {"t": "ETEL", "sh": "المصرية للاتصالات"}, {"t": "ZEOT", "sh": "الزيوت المستخلصة"}, {"t": "ZMID", "sh": "زهراء المعادي"}];
+var TVROWS=[{"t": "ABUK", "sh": "ابوقير للاسمدة"}, {"t": "ACAMD", "sh": "العربية للاصول"}, {"t": "ACAP", "sh": "A Capital"}, {"t": "ACGC", "sh": "العربية لحليج"}, {"t": "ACTF", "sh": "اكت فاينانشال"}, {"t": "ADIB", "sh": "مصرف أبو ظبي"}, {"t": "ADPC", "sh": "آراب ديري باندا"}, {"t": "ADRI", "sh": "أراب للتنمية"}, {"t": "AIDC", "sh": "ارابيا للاستثمار"}, {"t": "AIFI", "sh": "اطلس للاستثمار"}, {"t": "AIHC", "sh": "ارابيا انفستمنتس"}, {"t": "ALEX", "sh": "Alexandria"}, {"t": "AMER", "sh": "عامر جروب"}, {"t": "AMES", "sh": "الاسكندرية للخدمات"}, {"t": "AMIA", "sh": "الملتقي العربي"}, {"t": "AMOC", "sh": "الاسكندرية للزيوت"}, {"t": "EGAL", "sh": "مصر للألومنيوم"}, {"t": "APPC", "sh": "Advanced"}, {"t": "ARAB", "sh": "المطورون العرب"}, {"t": "ARCC", "sh": "العربية للاسمنت"}, {"t": "AREH", "sh": "المجموعه"}, {"t": "ASPI", "sh": "اسباير كابيتال"}, {"t": "ATLC", "sh": "التوفيق للتأجير"}, {"t": "ATQA", "sh": "مصر الوطنية"}, {"t": "BIGP", "sh": "بى اى جى"}, {"t": "BONY", "sh": "بنيان للتنمية"}, {"t": "BQDC", "sh": "بنك القاهرة"}, {"t": "BTFH", "sh": "بلتون القابضة"}, {"t": "CANA", "sh": "بنك قناة السويس"}, {"t": "CCAP", "sh": "القلعة"}, {"t": "CCRS", "sh": "الخليجية"}, {"t": "CERA", "sh": "ريماس"}, {"t": "CFGH", "sh": "العرفة القابضة"}, {"t": "CICH", "sh": "سي اي كابيتال"}, {"t": "CIEB", "sh": "كريدي اجريكول"}, {"t": "CLHO", "sh": "مستشفي"}, {"t": "CNFN", "sh": "كونتكت المالية"}, {"t": "COMI", "sh": "البنك التجاري"}, {"t": "COPR", "sh": "كوبر للاستثمار"}, {"t": "COSG", "sh": "القاهرة للزيوت"}, {"t": "CPME", "sh": "Catalyst"}, {"t": "CRST", "sh": "كرستمارك"}, {"t": "DGTZ", "sh": "Digitize"}, {"t": "DIFC", "sh": "DIFC"}, {"t": "DSCW", "sh": "دايس للملابس"}, {"t": "EASB", "sh": "ثمار"}, {"t": "EAST", "sh": "الشرقية ايسترن"}, {"t": "EBSC", "sh": "اصول إى إس بى"}, {"t": "EEII", "sh": "العربية للصناعات"}, {"t": "EFID", "sh": "ايديتا للصناعات"}, {"t": "EFIH", "sh": "اي فاينانس"}, {"t": "EGBE", "sh": "البنك المصري الخليجي"}, {"t": "EGCH", "sh": "كيما"}, {"t": "EGREF", "sh": "وثائق صندوق"}, {"t": "EGTS", "sh": "المصرية للمنتجعات"}, {"t": "EHDR", "sh": "المصريين"}, {"t": "ELEC", "sh": "الكابلات"}, {"t": "ELKA", "sh": "القاهرة للاسكان"}, {"t": "ELSH", "sh": "الشمس للاسكان"}, {"t": "ELWA", "sh": "الوادى"}, {"t": "EMFD", "sh": "إعمار مصر"}, {"t": "EPCO", "sh": "إجيبكو"}, {"t": "ESAC", "sh": "ESAC"}, {"t": "ETRS", "sh": "المصرية لخدمات"}, {"t": "EXPA", "sh": "البنك المصري"}, {"t": "FAITA", "sh": "بنك فيصل FAITA"}, {"t": "FTNS", "sh": "Fitness Prime"}, {"t": "FWRY", "sh": "فوري لتكنولوجيا"}, {"t": "GBCO", "sh": "جى بى كوربوريشن"}, {"t": "GDWA", "sh": "جدوى للتنمية"}, {"t": "GGCC", "sh": "الجيزة العامة"}, {"t": "GGRN", "sh": "Gogreen"}, {"t": "GTEX", "sh": "G-TEX"}, {"t": "GTHE", "sh": "Global Telecom"}, {"t": "GTWL", "sh": "جولدن تكس"}, {"t": "HCFI", "sh": "HCFI"}, {"t": "HELI", "sh": "مصر الجديدة"}, {"t": "HRHO", "sh": "مجموعة اي اف جي"}, {"t": "ICFC", "sh": "الدولية للأسمدة"}, {"t": "ICID", "sh": "العالمية"}, {"t": "IEEC", "sh": "المشروعات"}, {"t": "IFAP", "sh": "الدولية"}, {"t": "INEG", "sh": "المجموعة"}, {"t": "ISMQ", "sh": "الحديد والصلب"}, {"t": "ISPH", "sh": "ابن سينا فارما"}, {"t": "JUFO", "sh": "جهينة للصناعات"}, {"t": "KABO", "sh": "النصر للملابس"}, {"t": "KRDI", "sh": "نهر الخير"}, {"t": "KZPC", "sh": "كفر الزيات"}, {"t": "LCSW", "sh": "ليسيكو مصر"}, {"t": "LUTS", "sh": "لوتس للتنمية"}, {"t": "MAAL", "sh": "مرسيليا المصرية"}, {"t": "MASR", "sh": "مدينة مصر"}, {"t": "MBEG", "sh": "إم بي"}, {"t": "MCRO", "sh": "ماكرو جروب"}, {"t": "MENA", "sh": "مينا للاستثمار"}, {"t": "MEPA", "sh": "العبوات الطبية"}, {"t": "MFPC", "sh": "مصر لإنتاج"}, {"t": "MICH", "sh": "مصر للكيماويات"}, {"t": "MKIT", "sh": "MKIT"}, {"t": "MOED", "sh": "المصرية لنظم"}, {"t": "MOIL", "sh": "ماريدايف"}, {"t": "MPCO", "sh": "المنصورة"}, {"t": "MTIE", "sh": "ام.ام جروب"}, {"t": "NAHO", "sh": "النعيم القابضة"}, {"t": "NCCW", "sh": "النصر للأعمال"}, {"t": "NINH", "sh": "مستشفى النزهه"}, {"t": "OCDI", "sh": "السادس من"}, {"t": "ODIN", "sh": "المصريين في"}, {"t": "OFH", "sh": "او بي المالية"}, {"t": "OIH", "sh": "اوراسكوم للاستثمار"}, {"t": "OLFI", "sh": "عبور لاند"}, {"t": "ORHD", "sh": "اوراسكوم للتنمية"}, {"t": "ORWE", "sh": "النساجون"}, {"t": "PHDC", "sh": "بالم هيلز"}, {"t": "PHGC", "sh": "Premium"}, {"t": "POUL", "sh": "القاهرة للدواجن"}, {"t": "PRCL", "sh": "العامة لمنتجات"}, {"t": "PRDC", "sh": "بايونيرز"}, {"t": "PRMH", "sh": "برايم القابضة"}, {"t": "RACC", "sh": "راية لخدمات"}, {"t": "RAYA", "sh": "راية القابضة"}, {"t": "RMDA", "sh": "العاشر من رمضان"}, {"t": "RREI", "sh": "اليكو"}, {"t": "RTVC", "sh": "رمكو"}, {"t": "RUBX", "sh": "روبكس العالميه"}, {"t": "SAIB", "sh": "بنك الالمصرفية"}, {"t": "SAUD", "sh": "بنك البركة مصر"}, {"t": "SIPC", "sh": "سبأ الدولية"}, {"t": "SKPC", "sh": "سيدى كرير"}, {"t": "SNFC", "sh": "الشرقية الوطنية"}, {"t": "SNFI", "sh": "Souhag National"}, {"t": "SPIN", "sh": "سبينالكس"}, {"t": "SPMD", "sh": "Speed Medical"}, {"t": "SVCE", "sh": "جنوب الوادى"}, {"t": "SWDY", "sh": "السويدى"}, {"t": "TALM", "sh": "Taaleem"}, {"t": "TANM", "sh": "تنمية للاستثمار"}, {"t": "TAQA", "sh": "طاقة عربية"}, {"t": "TMGH", "sh": "مجموعة طلعت"}, {"t": "TORA", "sh": "Tourah Cement"}, {"t": "TRTO", "sh": "عبر المحيطات"}, {"t": "UASG", "sh": "UASG"}, {"t": "UEGC", "sh": "الصعيد العامة"}, {"t": "UNIP", "sh": "يونيفرسال"}, {"t": "VALU", "sh": "يو للتمويل"}, {"t": "VERT", "sh": "فرتيكا"}, {"t": "WATP", "sh": "Modern"}, {"t": "ZEOT", "sh": "الزيوت"}, {"t": "ZMID", "sh": "زهراء المعادي"}];
 var TVMODE=true;
 if(TVMODE){ROWS=TVROWS;document.body.className="tv";}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -99,8 +97,6 @@ function layout(){
   var barH=document.getElementById('bar').getBoundingClientRect().height||14;
   var availH=vh-barH-1, availW=vw-4;
   var per=Math.ceil(ROWS.length/NCOL);
-  var counts=[],offs=[],acc=0;
-  for(var ci=0;ci<NCOL;ci++){var cn=Math.floor(ROWS.length/NCOL)+(ci<(ROWS.length%NCOL)?1:0);counts.push(cn);offs.push(acc);acc+=cn;}
   var rowH=Math.max(5.5,availH/(per+1));
   var blkW=(availW-4)/NCOL;
   var vals=ROWS.map(function(s){var q=LAST[s.t];return q?cellVals(q):DEFV});
@@ -125,7 +121,7 @@ function layout(){
   var fs=best.fs, w=best.w, numTot=best.tot, hfs=best.hfs;
   var nameW=Math.max(22,blkW-numTot);
   var nfs=Math.min(fs*1.22,rowH*0.95,(nameW-4)/maxN);
-  return {fs:fs,vfs:(best.vfs||fs*0.85),w:w,hfs:hfs,nameW:nameW,nfs:nfs,rowH:rowH,per:per,counts:counts,offs:offs,availH:availH,availW:availW,blkW:blkW,maxN:maxN,mlen:mlen,
+  return {fs:fs,vfs:(best.vfs||fs*0.85),w:w,hfs:hfs,nameW:nameW,nfs:nfs,rowH:rowH,per:per,availH:availH,availW:availW,blkW:blkW,maxN:maxN,mlen:mlen,
           tpl:nameW.toFixed(1)+'px '+w.map(function(x){return x.toFixed(1)+'px'}).join(' ')};
 }
 function build(){
@@ -134,7 +130,7 @@ function build(){
   var wrap=document.getElementById('cols');
   var h='';
   for(var c=0;c<NCOL;c++){
-    var part=ROWS.slice(LAY.offs[c],LAY.offs[c]+LAY.counts[c]); if(!part.length)break;
+    var part=ROWS.slice(c*LAY.per,(c+1)*LAY.per); if(!part.length)break;
     var rHc=LAY.availH/(part.length+1);
     h+='<div class="blk" style="grid-template-columns:'+LAY.tpl+';grid-auto-rows:'+rHc.toFixed(2)+'px">';
     for(var k=0;k<10;k++){h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+LAY.hfs.toFixed(2)+'px">'+LAB[k]+'</div>';}
@@ -155,12 +151,12 @@ function build(){
   var blocks=wrap.children;
   for(var c2=0;c2<blocks.length;c2++){
     var kids=blocks[c2].children;
-    for(var r=0;r<LAY.counts[c2];r++){
+    for(var r=0;r<LAY.per;r++){
       var base=10+r*10;
       if(base+9>=kids.length) break;
       var cells=[];
       for(var k3=0;k3<9;k3++) cells.push(kids[base+1+k3]);
-      var s3=ROWS[LAY.offs[c2]+r];
+      var s3=ROWS[c2*LAY.per+r];
       var rec3={t:s3.t,cells:cells,chgEl:cells[1],cls:cells[1].className,last:cells.map(function(e){return e.textContent})};
       CELLS.push(rec3); BY[s3.t]=rec3;
     }
@@ -168,21 +164,11 @@ function build(){
   dbg();
 }
 function flash(el,up){
-  // The flash paints on the cell's ::before layer, which sits BEHIND the digits
-  // (z-index:-1 inside the cell's own stacking context). The text keeps full
-  // opacity and full contrast for the whole flash.
-  el.classList.remove('fu','fd');
-  void el.offsetWidth;                 // restart the animation on a repeat flash
-  el.classList.add(up?'fu':'fd');
-  if(el._ft){ clearTimeout(el._ft); }
-  el._ft=setTimeout(function(){ el.classList.remove('fu','fd'); },1550);
-}
-// A changed number settles instead of snapping: a short opacity fade on the
-// cell itself. No transform, so nothing can shift or jitter the row.
-function settle(el){
-  if(!el.animate) return;
-  if(el._sa){ try{el._sa.cancel();}catch(e){} }
-  el._sa=el.animate([{opacity:.92},{opacity:1}],{duration:160,easing:'ease-out'});
+  var c=up?'rgba(91,227,138,.55)':'rgba(255,128,133,.55)';
+  if(el.animate){
+    if(el._fa){ try{el._fa.cancel();}catch(e){} }
+    el._fa=el.animate([{backgroundColor:c},{backgroundColor:'rgba(0,0,0,0)'}],{duration:700,easing:'ease-out'});
+  } else { el.classList.remove('fu','fd'); el.classList.add(up?'fu':'fd'); }
 }
 var FITTING=false, OPS=[], RAF=0, NEEDFIT=false;
 function flushOps(){
@@ -190,10 +176,7 @@ function flushOps(){
   var ops=OPS; OPS=[];
   for(var i=0;i<ops.length;i++){
     var o=ops[i];
-    if(o.t!==undefined){
-      var had=o.el.textContent;
-      if(had!==o.t){ o.el.textContent=o.t; if(had) settle(o.el); }
-    }
+    if(o.t!==undefined) o.el.textContent=o.t;
     if(o.c!==undefined) o.el.className=o.c;
     if(o.f) flash(o.el,o.f);
   }
@@ -235,19 +218,15 @@ function paintIdx(list){
   list.slice(0,3).forEach(function(x){
     var cls=(x.ch>0)?'u':(x.ch<0?'d':'');
     h+='<span>'+esc(x.k)+' <b>'+Number(x.v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</b> <span class="'+cls+'">'+(x.ch>0?'+':'')+Number(x.ch).toFixed(2)+'%</span>';
-    if(x.k==='EGX30'||x.k==='EGX70'||x.k==='EGX100') h+=' <span class="iv" data-k="'+esc(x.k)+'">'+idxValText(x.k)+'</span>';
+    if(x.k==='EGX30'||x.k==='EGX70') h+=' <span class="iv" data-k="'+esc(x.k)+'">'+idxValText(x.k)+'</span>';
     h+='</span>';
   });
-  h+='<span class="cta">لايك واشتراك عشان نستمر</span>';
   document.getElementById('bar').innerHTML=h;
   paintIdxVal();
 }
 var M30=["ORAS", "ETEL", "COMI", "CCAP", "TMGH", "GBCO", "ISPH", "ABUK", "HRHO", "MFPC", "SKPC", "FWRY", "AMOC", "ORHD", "PHDC", "EAST", "RAYA", "JUFO", "BTFH", "HELI", "VLMRA", "EGAL", "EFID", "CLHO", "EFIH", "ADIB", "MCQE", "ALCN", "RMDA", "EMFD", "VLMR"];
 var M70=["MPCO", "MTIE", "MPCI", "POUL", "ARCC", "ARAB", "AMER", "TAQA", "NIPH", "ORWE", "ZMID", "ETRS", "NCCW", "KABO", "HDBK", "AIFI", "BONY", "OIH", "CSAG", "ATQA", "AMIA", "SVCE", "ELSH", "SCEM", "ISMA", "OCDI", "ZEOT", "PHAR", "ATLC", "SDTI", "GOUR", "SWDY", "EGTS", "COSG", "OFH", "MBSC", "AIDC", "AIHC", "EHDR", "MCRO", "ELEC", "MASR", "SIPC", "IEEC", "ICFC", "EGCH", "ASCM", "LCSW", "UEGC", "IDRE", "ASPI", "MPRC", "MEPA", "PRDC", "DSCW", "PRCL", "ACTF", "GPIM", "OBRI", "ELKA", "DAPH", "ISMQ", "EXPA", "VALU", "ENGC", "GDWA", "CIEB", "MOED", "CNFN", "UNIP"];
 var VALS={}, QSEEN={}, QMS_OPEN=2000, QMS_CLOSED=60000, QSYMS=null, IDXV={};
-// EGX100 is made up of the EGX30 and EGX70 constituents, so its trading value
-// is the sum of theirs. M100 is built once, after both lists are defined.
-var M100=M30.concat(M70);
 function valOpen(){
   try{var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
     var d=String(p.weekday||'').slice(0,3).toLowerCase();
@@ -281,7 +260,7 @@ function qFetch(syms){
   });
 }
 function idxVal(k){
-  var list=(k==='EGX30')?M30:(k==='EGX70')?M70:(k==='EGX100')?M100:null;
+  var list=(k==='EGX30')?M30:(k==='EGX70')?M70:null;
   if(!list) return null;
   var sum=0, seen=0;
   for(var i=0;i<list.length;i++){
