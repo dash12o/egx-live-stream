@@ -8,7 +8,7 @@ BOARD_URL="${BOARD_URL:-https://egx-pulse.pages.dev/board}"
 START_HHMM="${START_HHMM:-}"
 END_HHMM="${END_HHMM:-}"
 TZ_NAME="Africa/Cairo"
-FPS="${FPS:-4}"
+FPS="${FPS:-3}"
 DPR="${DPR:-1}"
 BEAT="${BEAT_FILE:-/tmp/frame.beat}"
 STALL_SECS="${STALL_SECS:-20}"
@@ -164,7 +164,7 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
   ATTEMPT_START=$(date +%s)
   SKIP_NAV=1 node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
   ffmpeg -hide_banner -loglevel warning \
-    -f image2pipe -use_wallclock_as_timestamps 1 -i - \
+    -f image2pipe -framerate "$FPS" -i - \
     -f lavfi -i anullsrc \
     -vf "scale=1920:1080:flags=lanczos" \
     -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p \
