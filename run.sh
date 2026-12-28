@@ -8,7 +8,7 @@ BOARD_URL="${BOARD_URL:-https://egx-pulse.pages.dev/board}"
 START_HHMM="${START_HHMM:-}"
 END_HHMM="${END_HHMM:-}"
 TZ_NAME="Africa/Cairo"
-FPS="${FPS:-3}"
+FPS="${FPS:-4}"
 DPR="${DPR:-1}"
 BEAT="${BEAT_FILE:-/tmp/frame.beat}"
 STALL_SECS="${STALL_SECS:-20}"
@@ -167,8 +167,8 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
     -f image2pipe -framerate "$FPS" -i - \
     -f lavfi -i anullsrc \
     -vf "scale=1920:1080:flags=lanczos" \
-    -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p \
-    -r 30 -g 60 -b:v 7000k -maxrate 7500k -bufsize 14000k \
+    -c:v libx264 -preset veryfast -pix_fmt yuv420p \
+    -r 25 -g 50 -b:v 4500k -maxrate 5000k -bufsize 10000k \
     -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
     "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log &
   PIPE_PID=$!
