@@ -169,7 +169,7 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
     -f lavfi -i anullsrc \
     -vf "scale=1920:1080:flags=lanczos" \
     -c:v libx264 -preset superfast -pix_fmt yuv420p \
-    -r 12 -g 24 -b:v 4500k -maxrate 5000k -bufsize 10000k \
+    -r 30 -g 60 -b:v 4500k -minrate 4500k -maxrate 4500k -bufsize 9000k -nal-hrd cbr \
     -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
     "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log &
   PIPE_PID=$!
@@ -197,9 +197,21 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
   ) &
   WD_PID=$!
 
+  # Report the real capture rate into the job log every minute: what matters
+  # is how many frames actually reached ffmpeg on this runner.
+  (
+    while kill -0 "$PIPE_PID" 2>/dev/null; do
+      sleep 60
+      kill -0 "$PIPE_PID" 2>/dev/null || break
+      log "cap: $(tail -1 /tmp/capture.log 2>/dev/null | tr -d '\n')"
+    done
+  ) &
+  CAPLOG_PID=$!
+
   wait "$PIPE_PID"
   rc=$?
   kill "$WD_PID" 2>/dev/null
+  kill "$CAPLOG_PID" 2>/dev/null
   log "pipeline exited rc=$rc after $(( $(date +%s) - ATTEMPT_START ))s"
   show_tails
   if [ -n "${DRY_RUN:-}" ]; then break; fi
