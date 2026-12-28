@@ -10,6 +10,13 @@ END_HHMM="${END_HHMM:-}"
 TZ_NAME="Africa/Cairo"
 FPS="${FPS:-6}"
 CAPTURE_GAP_MS="${CAPTURE_GAP_MS:-40}"
+# screenshot = capture.mjs grabs CDP screenshots as fast as it can (the old
+# path). x11 = a real 1920x1080 X display, headful chrome on it, and ffmpeg
+# x11grab pulling a true 30 fps off the display no matter how fast the page
+# repaints. Roll back with CAPTURE_MODE=screenshot.
+CAPTURE_MODE="${CAPTURE_MODE:-x11}"
+XDISP="${XDISP:-:99}"
+OUT_FPS="${OUT_FPS:-30}"
 DPR="${DPR:-1}"
 BEAT="${BEAT_FILE:-/tmp/frame.beat}"
 STALL_SECS="${STALL_SECS:-20}"
@@ -100,11 +107,29 @@ launch_chrome() {
   done
   if [ -z "$bin" ]; then log "ERROR: no chrome binary found"; sleep 60; return 1; fi
   log "chrome: $bin (pre-warm)"
-  "$bin" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --mute-audio \
-    --disable-dev-shm-usage --window-size=1920,1080 --force-device-scale-factor=1 \
-    --remote-debugging-port="$PORT" --user-data-dir=/tmp/chrome-profile \
-    "$BOARD_URL" >>/tmp/chrome.log 2>&1
+  if [ "$CAPTURE_MODE" = "x11" ]; then
+    DISPLAY="$XDISP" "$bin" --no-sandbox --disable-gpu --hide-scrollbars --mute-audio \
+      --disable-dev-shm-usage --window-size=1920,1080 --force-device-scale-factor=1 \
+      --kiosk --app="$BOARD_URL" --remote-debugging-port="$PORT" \
+      --user-data-dir=/tmp/chrome-profile >>/tmp/chrome.log 2>&1
+  else
+    "$bin" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --mute-audio \
+      --disable-dev-shm-usage --window-size=1920,1080 --force-device-scale-factor=1 \
+      --remote-debugging-port="$PORT" --user-data-dir=/tmp/chrome-profile \
+      "$BOARD_URL" >>/tmp/chrome.log 2>&1
+  fi
 }
+
+if [ "$CAPTURE_MODE" = "x11" ]; then
+  if ! command -v Xvfb >/dev/null 2>&1; then
+    log "xvfb missing; installing"
+    (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends xvfb) || log "xvfb install failed"
+  fi
+  Xvfb "$XDISP" -screen 0 1920x1080x24 >/tmp/xvfb.log 2>&1 &
+  XVFB_PID=$!
+  sleep 2
+  log "xvfb up on $XDISP"
+fi
 
 ( while :; do launch_chrome; sleep 3; done ) &
 CHROME_LOOP=$!
@@ -163,17 +188,32 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
   log "pipeline attempt $attempt (limit ${LEFT}s)"
   rm -f "$BEAT"
   ATTEMPT_START=$(date +%s)
-  SKIP_NAV=1 node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
-  ffmpeg -hide_banner -loglevel warning \
-    -f image2pipe -framerate "$FPS" -i - \
-    -f lavfi -i anullsrc \
-    -vf "scale=1920:1080:flags=lanczos" \
-    -c:v libx264 -preset superfast -pix_fmt yuv420p \
-    -r 30 -g 60 -b:v 4500k -minrate 4500k -maxrate 4500k -bufsize 9000k -nal-hrd cbr \
-    -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
-    "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log &
-  PIPE_PID=$!
+  if [ "$CAPTURE_MODE" = "x11" ]; then
+    # Frames come off the display at a fixed 30 fps: chrome repaints the board
+    # when it repaints, but the grabber does not care and the encoder always
+    # sees a full 30 fps timeline.
+    DISPLAY="$XDISP" ffmpeg -hide_banner -loglevel info -stats \
+      -f x11grab -framerate "$OUT_FPS" -video_size 1920x1080 -i "$XDISP" \
+      -f lavfi -i anullsrc \
+      -c:v libx264 -preset superfast -tune zerolatency -pix_fmt yuv420p \
+      -g 60 -b:v 4500k -minrate 4500k -maxrate 4500k -bufsize 9000k -nal-hrd cbr \
+      -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
+      "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log &
+    PIPE_PID=$!
+  else
+    SKIP_NAV=1 node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
+    ffmpeg -hide_banner -loglevel warning \
+      -f image2pipe -framerate "$FPS" -i - \
+      -f lavfi -i anullsrc \
+      -vf "scale=1920:1080:flags=lanczos" \
+      -c:v libx264 -preset superfast -pix_fmt yuv420p \
+      -r 30 -g 60 -b:v 4500k -minrate 4500k -maxrate 4500k -bufsize 9000k -nal-hrd cbr \
+      -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
+      "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log &
+    PIPE_PID=$!
+  fi
 
+  if [ "$CAPTURE_MODE" != "x11" ]; then
   # Frame watchdog: capture.mjs touches $BEAT on every good frame. If the
   # heartbeat goes quiet the pipeline is wedged (a hung screenshot used to
   # freeze the picture for hours while everything still looked alive), so kill
@@ -196,6 +236,9 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
     done
   ) &
   WD_PID=$!
+  else
+    WD_PID=""
+  fi
 
   # Report the real capture rate into the job log every minute: what matters
   # is how many frames actually reached ffmpeg on this runner.
@@ -203,7 +246,11 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
     while kill -0 "$PIPE_PID" 2>/dev/null; do
       sleep 60
       kill -0 "$PIPE_PID" 2>/dev/null || break
-      log "cap: $(tail -1 /tmp/capture.log 2>/dev/null | tr -d '\n')"
+      if [ "$CAPTURE_MODE" = "x11" ]; then
+        log "cap: $(tr '\r' '\n' < /tmp/ffmpeg.log 2>/dev/null | tail -1)"
+      else
+        log "cap: $(tail -1 /tmp/capture.log 2>/dev/null | tr -d '\n')"
+      fi
     done
   ) &
   CAPLOG_PID=$!
