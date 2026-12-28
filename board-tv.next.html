@@ -198,6 +198,19 @@ function flushOps(){
   if(NEEDFIT&&!FITTING){ NEEDFIT=false; FITTING=true; build(); setTimeout(function(){FITTING=false},300); }
 }
 function queueOp(o){ OPS.push(o); if(!RAF) RAF=requestAnimationFrame(flushOps); }
+
+// Wedge watchdog: the board froze twice today (the picture kept the last
+// numbers until the 20-minute reload). If not a single cell changes for 30s
+// the page reloads itself: worst case is half a minute of a stale board
+// instead of twenty.
+var LAST_MUT=Date.now();
+try{
+  new MutationObserver(function(){ LAST_MUT=Date.now(); })
+    .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true});
+}catch(e){}
+setInterval(function(){
+  if(Date.now()-LAST_MUT>30000){ try{ location.reload(); }catch(e){} }
+},5000);
 function paint(rows){
   for(var i=0;i<rows.length;i++){
     var sp=rows[i].s, pv=LAST[sp]||{}, mm={}, kk;
