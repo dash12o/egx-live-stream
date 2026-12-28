@@ -111,7 +111,10 @@ launch_chrome() {
     DISPLAY="$XDISP" "$bin" --no-sandbox --disable-gpu --hide-scrollbars --mute-audio \
       --disable-dev-shm-usage --window-size=1920,1080 --force-device-scale-factor=1 \
       --no-first-run --no-default-browser-check --noerrdialogs --disable-infobars \
-      --disable-sync --disable-component-update --disable-features=Translate,ChromeWhatsNewUI \
+      --disable-sync --disable-component-update \
+      --disable-background-timer-throttling --disable-backgrounding-occluded-windows \
+      --disable-renderer-backgrounding \
+      --disable-features=Translate,ChromeWhatsNewUI,CalculateNativeWinOcclusion \
       --kiosk --app="$BOARD_URL" --remote-debugging-port="$PORT" \
       --user-data-dir=/tmp/chrome-profile >>/tmp/chrome.log 2>&1
   else
