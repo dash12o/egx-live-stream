@@ -164,11 +164,11 @@ while [ "$(now)" -lt "$END_HHMM" ]; do
   ATTEMPT_START=$(date +%s)
   SKIP_NAV=1 node capture.mjs "$BOARD_URL" "$FPS" 1920 1080 2>/tmp/capture.log | \
   ffmpeg -hide_banner -loglevel warning \
-    -f image2pipe -framerate "$FPS" -i - \
+    -f image2pipe -use_wallclock_as_timestamps 1 -i - \
     -f lavfi -i anullsrc \
     -vf "scale=1920:1080:flags=lanczos" \
-    -c:v libx264 -preset veryfast -pix_fmt yuv420p \
-    -r 25 -g 50 -b:v 4500k -maxrate 5000k -bufsize 10000k \
+    -c:v libx264 -preset veryfast -tune stillimage -pix_fmt yuv420p \
+    -r 30 -g 60 -b:v 7000k -maxrate 7500k -bufsize 14000k \
     -c:a aac -b:a 128k -ar 44100 -t "$LEFT" -shortest \
     "${OUT_ARGS[@]}" 2>/tmp/ffmpeg.log &
   PIPE_PID=$!
