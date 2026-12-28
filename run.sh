@@ -131,6 +131,24 @@ if [ "$CAPTURE_MODE" = "x11" ]; then
   log "xvfb up on $XDISP"
 fi
 
+if [ "$CAPTURE_MODE" = "x11" ]; then
+  # Reload the board every 20 minutes: capture.mjs used to do this, and without
+  # it a wedged tab would freeze the picture for the rest of the session.
+  ( while :; do
+      sleep 1200
+      node -e '
+        fetch("http://127.0.0.1:" + process.env.CDP_PORT + "/json/list")
+          .then(r => r.json())
+          .then(l => { const p = l.find(t => t.type === "page"); if (!p) return;
+            const ws = new WebSocket(p.webSocketDebuggerUrl);
+            ws.onopen = () => { ws.send(JSON.stringify({id:1,method:"Page.reload",params:{ignoreCache:false}})); setTimeout(() => ws.close(), 2000); };
+          }).catch(() => {});
+      ' >/dev/null 2>&1 || true
+      log "reloaded the board page"
+    done ) &
+  RELOAD_PID=$!
+fi
+
 ( while :; do launch_chrome; sleep 3; done ) &
 CHROME_LOOP=$!
 trap 'kill $CHROME_LOOP 2>/dev/null; pkill -f capture.mjs 2>/dev/null; exit 0' INT TERM
