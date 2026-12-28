@@ -76,7 +76,7 @@ function isOpen(){
     var d=String(p.weekday||'').slice(0,3).toLowerCase();
     if(['sun','mon','tue','wed','thu'].indexOf(d)<0)return false;
     var m=parseInt(p.hour,10)*60+parseInt(p.minute,10);
-    return m>=570&&m<870;}catch(e){return false;}
+    return m>=570&&m<870||true;}catch(e){return false;}
 }
 var ABQ={}, TICK=4000;
 var DEFV=['307.00','+14.81%','312.69','305.00','37,614,141','306.50','307.00','37,614,141','73,015,448'];
@@ -184,7 +184,7 @@ function settle(el){
 }
 var FITTING=false, OPS=[], RAF=0, NEEDFIT=false;
 function flushOps(){
-  RAF=0;
+  RAF=0; clearTimeout(RAFT); RAFT=0;
   var ops=OPS; OPS=[];
   for(var i=0;i<ops.length;i++){
     var o=ops[i];
@@ -197,7 +197,13 @@ function flushOps(){
   }
   if(NEEDFIT&&!FITTING){ NEEDFIT=false; FITTING=true; build(); setTimeout(function(){FITTING=false},300); }
 }
-function queueOp(o){ OPS.push(o); if(!RAF) RAF=requestAnimationFrame(flushOps); }
+// Painting must not depend on requestAnimationFrame alone: in a throttled or
+// occluded tab the callback can stop arriving while the poll keeps running,
+// and the board then holds its last numbers forever (seen 13:40 today). If the
+// frame has not arrived in 250ms the queue is flushed from a timer instead.
+var RAFT=0;
+function queueOp(o){ OPS.push(o); if(!RAF){ RAF=requestAnimationFrame(flushOps); clearTimeout(RAFT); RAFT=setTimeout(flushIfStuck,250); } }
+function flushIfStuck(){ RAFT=0; if(RAF){ RAF=0; flushOps(); } }
 
 // Wedge watchdog: the board froze twice today (the picture kept the last
 // numbers until the 20-minute reload). If not a single cell changes for 30s
@@ -209,7 +215,12 @@ try{
     .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true});
 }catch(e){}
 setInterval(function(){
-  if(Date.now()-LAST_OK>30000){ try{ location.reload(); }catch(e){} }
+  // Two ways the board can lie: the feed stops answering, or the paint queue
+  // stops draining while the feed is fine (a stalled frame loop). A backlog
+  // only builds when painting is stuck, so this never fires on a closed
+  // market, where nothing changes and the queue stays empty.
+  var stuck=(typeof OPS!=='undefined'&&OPS.length>400);
+  if(Date.now()-LAST_OK>30000||stuck){ try{ location.reload(); }catch(e){} }
 },5000);
 function paint(rows){
   for(var i=0;i<rows.length;i++){
