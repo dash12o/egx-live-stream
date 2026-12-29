@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 .bar b{color:var(--txt);font-weight:700}
 .bar .iv{color:#FFD24A;font-weight:700}
 .bar .u{color:var(--up)}.bar .d{color:var(--dn)}
-.cols{flex:1 1 auto;display:flex;flex-direction:row;min-height:0;gap:2px}
+.cols{flex:1 1 auto;display:flex;flex-direction:row;min-height:0;gap:2px;padding:0 32px;box-sizing:border-box}
 .blk{flex:1 1 0;min-width:0;display:grid;align-content:start;border-left:1px solid var(--line2);overflow:hidden}
 .blk:last-child{border-left:0}
 .c{min-width:0;overflow:hidden;white-space:nowrap;padding:0 1px;border-bottom:0.5px solid var(--line);border-left:0.5px solid var(--line2);display:flex;align-items:center;font-variant-numeric:tabular-nums}
@@ -94,7 +94,10 @@ var NB=(location.search.match(/[?&]nb=(\d)/)||[])[1];var NC=(location.search.mat
 var NUMW=700, NAMEW=600;
 var CELLS=[], BY={}, LAST={}, LAY=null, LASTIDX='', TICK=900, CLOSED_TICK=12000, curTtl=900;
 function layout(){
-  var vw=document.documentElement.clientWidth||844, vh=document.documentElement.clientHeight||390;
+  // Keep a safety inset on both sides: the captured window can sit a few
+  // pixels off the screen, and without it the last name column gets clipped
+  // at the right edge of the frame (seen on the 29 Dec live stream).
+  var vw=(document.documentElement.clientWidth||844)-64, vh=document.documentElement.clientHeight||390;
   var barH=document.getElementById('bar').getBoundingClientRect().height||14;
   var availH=vh-barH-1, availW=vw-4;
   var per=Math.ceil(ROWS.length/NCOL);
