@@ -128,6 +128,18 @@ launch_chrome() {
   fi
 }
 
+# Google Translate put its "Arabic / English" bubble over the board twice, and
+# the command-line switches alone did not stop it. Disable it for real: a
+# managed policy (survives a fresh profile) plus the profile preference.
+(
+  sudo mkdir -p /etc/opt/chrome/policies/managed 2>/dev/null &&
+  printf '%s\n' '{"TranslateEnabled": false}' |
+    sudo tee /etc/opt/chrome/policies/managed/egx-no-translate.json >/dev/null 2>&1
+  mkdir -p /tmp/chrome-profile/Default
+  [ -f /tmp/chrome-profile/Default/Preferences ] || \
+    printf '%s\n' '{"translate":{"enabled":false}}' > /tmp/chrome-profile/Default/Preferences
+) 2>/dev/null
+
 if [ "$CAPTURE_MODE" = "x11" ]; then
   if ! command -v Xvfb >/dev/null 2>&1; then
     log "xvfb missing; installing"
