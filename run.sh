@@ -43,8 +43,8 @@ if [ -z "$START_HHMM" ] && [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; t
   END_HHMM=$(TZ=$TZ_NAME date -d "+${TEST_MINUTES:-20} minutes" +%H%M)
   log "manual run: test window $START_HHMM-$END_HHMM"
 fi
-START_HHMM="${START_HHMM:-0920}"
-END_HHMM="${END_HHMM:-1500}"
+START_HHMM="${START_HHMM:-0900}"
+END_HHMM="${END_HHMM:-1450}"
 
 # If the 1920x1080 stream layout is present, serve it locally (same origin for
 # the board API) and capture that instead of the public phone board.
@@ -114,12 +114,15 @@ launch_chrome() {
       --disable-sync --disable-component-update \
       --disable-background-timer-throttling --disable-backgrounding-occluded-windows \
       --disable-renderer-backgrounding \
-      --disable-features=Translate,ChromeWhatsNewUI,CalculateNativeWinOcclusion \
+      --lang=en-US --disable-translate \
+      --disable-features=Translate,TranslateUI,TranslateRanker,ChromeWhatsNewUI,CalculateNativeWinOcclusion \
       --kiosk --app="$BOARD_URL" --remote-debugging-port="$PORT" \
       --user-data-dir=/tmp/chrome-profile >>/tmp/chrome.log 2>&1
   else
     "$bin" --headless=new --no-sandbox --disable-gpu --hide-scrollbars --mute-audio \
       --disable-dev-shm-usage --window-size=1920,1080 --force-device-scale-factor=1 \
+      --lang=en-US --disable-translate \
+      --disable-features=Translate,TranslateUI,TranslateRanker \
       --remote-debugging-port="$PORT" --user-data-dir=/tmp/chrome-profile \
       "$BOARD_URL" >>/tmp/chrome.log 2>&1
   fi
