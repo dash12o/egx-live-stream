@@ -153,6 +153,7 @@ function build(){
     h+='</div>';
   }
   wrap.innerHTML=h;
+  fitViewport();
   CELLS=[]; BY={};
   var blocks=wrap.children;
   for(var c2=0;c2<blocks.length;c2++){
@@ -413,7 +414,28 @@ function primeDepth(){
 }
 function boot(){ build(); primeDepth(); poll(); qPoll(); setTimeout(depthSweep, 600); }
 if(document.fonts&&document.fonts.ready){document.fonts.ready.then(boot);}else{boot();}
-window.addEventListener('resize',function(){build()});
+
+// Fit-to-viewport guard. The layout is computed from clientWidth/clientHeight,
+// so it should always fit, but rounded row heights or a captured surface a few
+// pixels smaller than the window can still push the last row or the last column
+// past the edge (seen on the 29 Dec stream). If anything overflows, scale the
+// whole board down a hair instead of letting the frame clip it. No-op when the
+// board already fits, which is the normal case.
+function fitViewport(){
+  var app=document.getElementById('app'); if(!app) return;
+  app.style.transform='none';
+  var d=document.documentElement;
+  var w=Math.max(d.scrollWidth,app.scrollWidth||0);
+  var h=Math.max(d.scrollHeight,app.scrollHeight||0);
+  var vw=d.clientWidth, vh=d.clientHeight;
+  if(w<=vw+0.5&&h<=vh+0.5) return;
+  var k=Math.min((vw-2)/w,(vh-2)/h,1);
+  if(!(k>0&&k<1)) return;
+  app.style.transformOrigin='top right';
+  app.style.transform='scale('+k.toFixed(4)+')';
+}
+window.addEventListener('resize',function(){build();fitViewport()});
+
 </script>
 </body>
 </html>
