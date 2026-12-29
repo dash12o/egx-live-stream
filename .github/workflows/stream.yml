@@ -7,17 +7,17 @@ name: egx-live-stream
 
 on:
   schedule:
-    - cron: "15 7 * * 0-4"
+    - cron: "55 6 * * 0-4"
   workflow_dispatch:
     inputs:
       start:
         description: "Start time, HHMM Cairo"
         required: false
-        default: "0920"
+        default: "0900"
       end:
         description: "End time, HHMM Cairo"
         required: false
-        default: "1500"
+        default: "1450"
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   stream:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 360
     steps:
       - name: Stand down if another stream run for today is already active
         id: dup
@@ -94,6 +94,6 @@ jobs:
         if: steps.dup.outputs.skip != 'true'
         env:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          START_HHMM: ${{ inputs.start || '0920' }}
-          END_HHMM: ${{ inputs.end || '1500' }}
+          START_HHMM: ${{ inputs.start || '0900' }}
+          END_HHMM: ${{ inputs.end || '1450' }}
         run: bash run.sh
