@@ -1,0 +1,157 @@
+name: egx-highlight-record
+
+# Records the 1920x1080 board at 1 fps for the whole session, logs every
+# symbol's quote every 30s, then cuts a 45s clip around the session's biggest
+# single-symbol move and commits the clip + the log to the repo, so the Short
+# can be built without downloading an Actions artifact.
+# No broadcast, no stream key, nothing here touches stream.yml.
+
+on:
+  schedule:
+    - cron: "38 6 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How many minutes to record"
+        required: false
+        default: "356"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: egx-highlight
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg and Arabic fonts
+        timeout-minutes: 10
+        run: |
+          set -x
+          command -v ffmpeg >/dev/null 2>&1 || \
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-core
+          ffmpeg -version | head -1
+          fc-list 2>/dev/null | grep -ci noto || true
+
+      - name: Record the board and log quotes
+        env:
+          MIN: ${{ inputs.minutes || '356' }}
+        run: |
+          set -uo pipefail
+          mkdir -p out
+          today="$(TZ=Africa/Cairo date +%F)"
+          ok=0
+          for i in 1 2 3; do
+            sess="$(curl -s -m 20 "https://egx-pulse.pages.dev/api/tick?symbols=COMI&idx=1&v=0" \
+                    | python3 -c "import sys,json;print((json.load(sys.stdin).get('idx') or [{}])[0].get('sess') or '')" 2>/dev/null || true)"
+            if [ "$sess" = "$today" ]; then ok=1; break; fi
+            echo "feed session '$sess' is not $today (try $i)"
+            sleep 30
+          done
+          if [ "$ok" != "1" ]; then echo "market looks closed; nothing recorded"; exit 0; fi
+
+          python3 serve.py >/tmp/serve.log 2>&1 &
+          code=""
+          for i in $(seq 1 40); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:8765/ || true)"
+            [ "$code" = "200" ] && break
+            sleep 1
+          done
+          echo "serve http=$code"
+          if [ "$code" != "200" ]; then echo "serve.py did not come up"; cat /tmp/serve.log; exit 1; fi
+
+          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --mute-audio \
+            --disable-dev-shm-usage --window-size=1920,1080 --force-device-scale-factor=1 \
+            --lang=en-US --disable-translate --remote-debugging-port=9223 \
+            --user-data-dir=/tmp/chrome-profile http://127.0.0.1:8765/ >/tmp/chrome.log 2>&1 &
+
+          cdp=""
+          for i in $(seq 1 40); do
+            cdp="$(curl -s -m 5 http://127.0.0.1:9223/json/list || true)"
+            printf '%s' "$cdp" | grep -q '127.0.0.1:8765' && break
+            sleep 1
+          done
+          if ! printf '%s' "$cdp" | grep -q '127.0.0.1:8765'; then echo "chrome did not open the board"; cat /tmp/chrome.log; exit 1; fi
+          sleep 8
+
+          SYMS="$(grep -oE '"[A-Z]{3,5}"' board-tv.next.html | tr -d '"' | sort -u | paste -sd, -)"
+          echo "symbols: $(printf '%s' "$SYMS" | tr ',' '\n' | wc -l)"
+          DUR=$(( MIN * 60 ))
+          ( end=$(( $(date +%s) + DUR )); while [ "$(date +%s)" -lt "$end" ]; do
+              printf '{"ts":%s,"q":' "$(date +%s)"
+              curl -s -m 20 "https://egx-pulse.pages.dev/api/q?symbols=$SYMS&idx=1&v=0"
+              printf '}\n'
+              sleep 30
+            done ) > out/prices.jsonl &
+          LOG=$!
+
+          SKIP_NAV=1 CDP_PORT=9223 node capture.mjs http://127.0.0.1:8765/ 1 1920 1080 2>/tmp/capture.log | \
+            ffmpeg -hide_banner -loglevel warning -f image2pipe -framerate 1 -i - \
+              -c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -r 1 -t "$DUR" out/rec.mp4 2>/tmp/ffmpeg.log || true
+          kill "$LOG" 2>/dev/null || true
+          ls -l out
+          ffprobe -v error -show_entries format=duration:stream=nb_frames -of default=nw=1 out/rec.mp4 || true
+          tail -3 /tmp/capture.log || true
+
+      - name: Cut the biggest-move clip and commit it
+        if: always()
+        run: |
+          set -uo pipefail
+          ls -l out || true
+          if [ ! -s out/rec.mp4 ] || [ ! -s out/prices.jsonl ]; then
+            echo "nothing usable to cut"; exit 0
+          fi
+          python3 - <<'PY'
+          import json, subprocess
+          dur = float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1","out/rec.mp4"],capture_output=True,text=True).stdout.strip() or 0)
+          snaps=[]
+          for line in open('out/prices.jsonl',encoding='utf-8'):
+              line=line.strip()
+              if not line: continue
+              try: d=json.loads(line)
+              except Exception: continue
+              rows={r['s']:r for r in (d.get('q') or {}).get('rows',[]) if r.get('px')}
+              if rows: snaps.append((d['ts'],rows))
+          best=None
+          for i in range(1,len(snaps)):
+              t0,a=snaps[i-1]; t1,b=snaps[i]
+              for s in a:
+                  if s not in b: continue
+                  p0=a[s]['px']; p1=b[s]['px']
+                  if not p0: continue
+                  move=abs(p1-p0)/p0*100
+                  if best is None or move>best[0]:
+                      best=(move,s,p0,p1,t1)
+          print('snapshots', len(snaps), 'best', best)
+          if best is None:
+              print('no movement found'); raise SystemExit(0)
+          move,sym,p0,p1,ts = best
+          t0 = snaps[0][0]
+          centre = max(0, min(dur-45, ts - t0 - 20))
+          json.dump({'symbol':sym,'from':p0,'to':p1,'move_pct':round(move,2),'clip_start':round(centre,1),'duration':dur}, open('out/highlight.json','w'))
+          subprocess.run(["ffmpeg","-y","-loglevel","error","-ss",str(centre),"-i","out/rec.mp4","-t","45","-c:v","libx264","-preset","veryfast","-crf","24","-pix_fmt","yuv420p","-r","30","out/clip.mp4"],check=False)
+          PY
+          ls -l out
+          day="$(TZ=Africa/Cairo date +%F)"
+          mkdir -p "highlights/$day"
+          cp out/clip.mp4 "highlights/$day/clip.mp4" 2>/dev/null || true
+          cp out/highlight.json "highlights/$day/highlight.json" 2>/dev/null || true
+          cp out/prices.jsonl "highlights/$day/prices.jsonl" 2>/dev/null || true
+          git config user.name "egx-highlight-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add "highlights/$day" || true
+          git commit -m "highlight $day" || echo "nothing to commit"
+          git push || echo "push failed"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: highlight
+          path: out/
+          retention-days: 3
