@@ -213,13 +213,25 @@ function build(){
   dbg();
 }
 function flash(el,up){
-  // The flash aaeeb817 used, unchanged: a 0.7s background wash on the cell
-  // itself. No extra layer, no stacking context, no box-shadow.
-  var c=up?'rgba(91,227,138,.55)':'rgba(255,128,133,.55)';
-  if(el.animate){
-    if(el._fa){ try{el._fa.cancel();}catch(e){} }
-    el._fa=el.animate([{backgroundColor:c},{backgroundColor:'rgba(0,0,0,0)'}],{duration:700,easing:'ease-out'});
-  } else { el.classList.remove('fu','fd'); el.classList.add(up?'fu':'fd'); }
+  // Ans's pick (C): the whole last-price cell washes green on an uptick and red
+  // on a downtick, then fades back to the lavender it always has.
+  // The wash is an inset box-shadow, not a background colour: apply() writes the
+  // lavender inline with !important, and an !important author declaration beats
+  // an animation, so a background animation would never be seen.
+  // 600ms in total: full colour by 200ms, then a 400ms fade to nothing.
+  if(!el.animate) return;
+  if(el._fa){ try{el._fa.cancel();}catch(e){} }
+  var c=up?'rgba(11,122,59,.36)':'rgba(198,40,40,.34)';
+  var sh=function(a){return 'inset 0 0 0 999px '+a;};
+  // Linear overall and the easing inside the keyframes: an animation-level
+  // ease-out warps the whole timeline and the peak never reaches its colour
+  // (measured 0.27 instead of 0.34, and spent by 300ms).
+  el._fa=el.animate([
+    {boxShadow:sh('rgba(0,0,0,0)'),offset:0,easing:'ease-in'},
+    {boxShadow:sh(c),offset:0.33},
+    {boxShadow:sh(c),offset:0.53,easing:'ease-out'},
+    {boxShadow:sh('rgba(0,0,0,0)'),offset:1}
+  ],{duration:600,easing:'linear'});
 }
 // A changed number settles instead of snapping: a short opacity fade on the
 // cell itself. No transform, so nothing can shift or jitter the row.
@@ -239,7 +251,7 @@ function flushOps(){
       if(had!==o.t){ o.el.textContent=o.t; if(had) settle(o.el); }
     }
     if(o.c!==undefined) o.el.className=o.c;
-    if(o.f) flash(o.el,o.f);
+    if(o.f!==undefined) flash(o.el,o.f);
   }
   if(NEEDFIT&&!FITTING){ NEEDFIT=false; FITTING=true; build(); setTimeout(function(){FITTING=false},300); }
 }
@@ -281,7 +293,7 @@ function paint(rows){
         var txt=v[k], old=rec.last[k];
         if(txt===old) continue;
         if(ml&&txt.length>ml[k]) NEEDFIT=true;
-        if((k===0||k===5||k===6)&&old&&txt){
+        if(k===0&&old&&txt){
           var a=parseFloat(String(old).replace(/,/g,'')), b=parseFloat(String(txt).replace(/,/g,''));
           if(isFinite(a)&&isFinite(b)&&a!==b) queueOp({el:rec.cells[k],t:txt,f:b>a});
           else queueOp({el:rec.cells[k],t:txt});
