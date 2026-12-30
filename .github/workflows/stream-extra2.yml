@@ -47,7 +47,7 @@ jobs:
 
       - name: Stream the board
         env:
-          STREAM_KEY: ${{ secrets.YT_STREAM_KEY_2 }}
+          STREAM_KEY: ${{ secrets.YT_STREAM_KEY_3 }}
           START_HHMM: ${{ inputs.start || '0930' }}
           END_HHMM: ${{ inputs.end || '1440' }}
         run: bash run.sh
