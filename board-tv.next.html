@@ -16,12 +16,12 @@
 :root{--bg:#0A0B0C;--line:rgba(255,255,255,.055);--line2:rgba(255,255,255,.045);--muted:#8A9199;--head:#C6CED6;--up:#3FBF6A;--dn:#E5555A;--txt:#E9EEF2}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:AlexAr,-apple-system,system-ui,"SF Arabic","Noto Sans Arabic",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;font-synthesis:none;font-kerning:normal}
-#app{height:100%;display:flex;flex-direction:column;padding:24px 2px;box-sizing:border-box}
+#app{height:100%;display:flex;flex-direction:column;padding:0;box-sizing:border-box}
 .bar{display:flex;gap:7px;align-items:baseline;padding:0 2px 1px;font-size:9px;color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums;direction:ltr;justify-content:flex-start;white-space:nowrap;overflow:hidden}
 .bar b{color:var(--txt);font-weight:700}
 .bar .iv{color:#FFD24A;font-weight:700}
 .bar .u{color:var(--up)}.bar .d{color:var(--dn)}
-.cols{flex:1 1 auto;display:flex;flex-direction:row;min-height:0;gap:2px;padding:0 32px;box-sizing:border-box}
+.cols{flex:1 1 auto;display:flex;flex-direction:row;min-height:0;gap:0;padding:0;box-sizing:border-box}
 .blk{flex:1 1 0;min-width:0;display:grid;align-content:start;border-left:1px solid var(--line2);overflow:hidden}
 .blk:last-child{border-left:0}
 .c{min-width:0;overflow:hidden;white-space:nowrap;padding:0 1px;border-bottom:0.5px solid var(--line);border-left:0.5px solid var(--line2);display:flex;align-items:center;font-variant-numeric:tabular-nums}
@@ -51,7 +51,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 .h{color:#FFFFFF;background:rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.52)}
 .bar{color:#F7FAFC}.bar b{color:#FFFFFF}
 
-.tv .bar{font-size:15px;gap:12px;padding:4px 6px 2px;align-items:center}
+.tv .bar{font-size:15px;gap:12px;padding:0 2px 2px;align-items:center}
 .tv .bar .cta{color:#FFFFFF;font-weight:800;font-size:22px;line-height:1.25;margin-left:auto;padding-left:16px;padding-right:2px;direction:rtl;white-space:nowrap}
 </style>
 <style id="light">
@@ -138,8 +138,8 @@ function layout(){
   // at the right edge of the frame (seen on the 29 Dec live stream).
   // 24px of breathing room above the bar and below the last row, so the frame
   // never shows a row or a column sitting on the edge.
-  var SAFE_Y=24;
-  var vw=(document.documentElement.clientWidth||844)-64, vh=(document.documentElement.clientHeight||390)-2*SAFE_Y;
+  var SAFE_Y=0;
+  var vw=(document.documentElement.clientWidth||844), vh=(document.documentElement.clientHeight||390)-2*SAFE_Y;
   var barH=document.getElementById('bar').getBoundingClientRect().height||14;
   var availH=vh-barH-1, availW=vw-4;
   var per=Math.ceil(ROWS.length/NCOL);
@@ -475,7 +475,7 @@ function fitViewport(){
   var bar=document.getElementById('bar'), cols=document.getElementById('cols');
   if(!app||!cols) return;
   app.style.transform='none';
-  var M=20;                       // minimum breathing room on every side
+  var M=0;                        // flush to the edges (Anas, 30 Dec)
   var d=document.documentElement;
   var vw=d.clientWidth, vh=d.clientHeight;
   var rb=bar?bar.getBoundingClientRect():cols.getBoundingClientRect();
