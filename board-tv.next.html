@@ -212,25 +212,31 @@ function build(){
   }
   dbg();
 }
-function flash(el,up){
-  // Ans's pick (C): the whole last-price cell washes green on an uptick and red
-  // on a downtick, then fades back to the lavender it always has.
-  // The wash is an inset box-shadow, not a background colour: apply() writes the
-  // lavender inline with !important, and an !important author declaration beats
-  // an animation, so a background animation would never be seen.
+function flash(el,up,kind){
+  // Ans's pick (C) on the last price: the whole cell washes green on an uptick
+  // and red on a downtick, then fades back to the lavender it always has.
+  // On best bid / best ask (kind==='bar') the cell keeps its column tint and a
+  // bar flashes under the number instead, with a 1px white line beneath it: the
+  // bar shares its colour with the column tint on half the cases and disappears
+  // into it without the white separation.
+  // Both are inset box-shadows, not background colours: apply() writes the cell
+  // background inline with !important, and an !important author declaration
+  // beats an animation, so a background animation would never be seen.
   // 600ms in total: full colour by 200ms, then a 400ms fade to nothing.
   if(!el.animate) return;
   if(el._fa){ try{el._fa.cancel();}catch(e){} }
-  var c=up?'rgba(11,122,59,.36)':'rgba(198,40,40,.34)';
-  var sh=function(a){return 'inset 0 0 0 999px '+a;};
+  var bar=(kind==='bar');
+  var c=up?(bar?'rgba(11,122,59,.95)':'rgba(11,122,59,.36)'):(bar?'rgba(198,40,40,.95)':'rgba(198,40,40,.34)');
+  var clear=(bar?'inset 0 -4px 0 0 rgba(0,0,0,0), inset 0 -1px 0 0 rgba(255,255,255,0)':'inset 0 0 0 999px rgba(0,0,0,0)');
+  var full =(bar?'inset 0 -4px 0 0 '+c+', inset 0 -1px 0 0 rgba(255,255,255,.92)':'inset 0 0 0 999px '+c);
   // Linear overall and the easing inside the keyframes: an animation-level
   // ease-out warps the whole timeline and the peak never reaches its colour
   // (measured 0.27 instead of 0.34, and spent by 300ms).
   el._fa=el.animate([
-    {boxShadow:sh('rgba(0,0,0,0)'),offset:0,easing:'ease-in'},
-    {boxShadow:sh(c),offset:0.33},
-    {boxShadow:sh(c),offset:0.53,easing:'ease-out'},
-    {boxShadow:sh('rgba(0,0,0,0)'),offset:1}
+    {boxShadow:clear,offset:0,easing:'ease-in'},
+    {boxShadow:full,offset:0.33},
+    {boxShadow:full,offset:0.53,easing:'ease-out'},
+    {boxShadow:clear,offset:1}
   ],{duration:600,easing:'linear'});
 }
 // A changed number settles instead of snapping: a short opacity fade on the
@@ -251,7 +257,7 @@ function flushOps(){
       if(had!==o.t){ o.el.textContent=o.t; if(had) settle(o.el); }
     }
     if(o.c!==undefined) o.el.className=o.c;
-    if(o.f!==undefined) flash(o.el,o.f);
+    if(o.f!==undefined) flash(o.el,o.f,o.k);
   }
   if(NEEDFIT&&!FITTING){ NEEDFIT=false; FITTING=true; build(); setTimeout(function(){FITTING=false},300); }
 }
@@ -296,6 +302,25 @@ function paint(rows){
         if(k===0&&old&&txt){
           var a=parseFloat(String(old).replace(/,/g,'')), b=parseFloat(String(txt).replace(/,/g,''));
           if(isFinite(a)&&isFinite(b)&&a!==b) queueOp({el:rec.cells[k],t:txt,f:b>a});
+          else queueOp({el:rec.cells[k],t:txt});
+        } else if((k===5||k===6)&&old&&txt){
+          // Best bid (k=5) and best ask (k=6). These move on almost every tick,
+          // so the flash only fires on a move worth looking at (two ticks, or
+          // half a percent) and at most once every three seconds per cell;
+          // otherwise the whole column would stay lit and mean nothing.
+          var a2=parseFloat(String(old).replace(/,/g,'')), b2=parseFloat(String(txt).replace(/,/g,''));
+          var big=false;
+          if(isFinite(a2)&&isFinite(b2)&&a2!==b2){
+            var d=Math.abs(b2-a2), dp=(String(txt).split('.')[1]||'').length, tick=Math.pow(10,-dp);
+            big=(d>=2*tick)||(d>=0.005*Math.abs(a2));
+          }
+          var now=Date.now(), ok=true;
+          if(big){
+            rec.fl=rec.fl||{};
+            if(rec.fl[k]&&now-rec.fl[k]<3000) ok=false;
+            if(ok) rec.fl[k]=now;
+          }
+          if(big&&ok) queueOp({el:rec.cells[k],t:txt,f:b2>a2,k:'bar'});
           else queueOp({el:rec.cells[k],t:txt});
         } else queueOp({el:rec.cells[k],t:txt});
         rec.last[k]=txt;
