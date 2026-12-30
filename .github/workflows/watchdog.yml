@@ -1,0 +1,41 @@
+name: stream-watchdog
+
+on:
+  schedule:
+    - cron: "35 7 * * 0-4"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  ensure-stream-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch the stream workflow if today has no run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          today="$(date -u +%Y-%m-%d)"
+          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow stream.yml --limit 30 --json createdAt)"
+          n="$(printf '%s' "$runs" | jq --arg d "$today" '[.[] | select(.createdAt | startswith($d))] | length')"
+          echo "stream.yml runs created on $today: $n"
+          if [ "$n" -eq 0 ]; then
+            gh workflow run stream.yml --repo "$GITHUB_REPOSITORY" -f start=0840 -f end=1438
+            echo "dispatched stream.yml for $today"
+            {
+              echo "### stream-watchdog: DISPATCHED"
+              echo ""
+              echo "No stream.yml run existed for $today (UTC), so one was dispatched at $(date -u +%H:%MZ)."
+              echo "If a stream was already live, this is a duplicate start and needs a look."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "a stream.yml run already exists today; nothing to do"
+            {
+              echo "### stream-watchdog: nothing to do"
+              echo ""
+              echo "$n stream.yml run(s) already created on $today (UTC); no dispatch."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
