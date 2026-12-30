@@ -1,23 +1,22 @@
 name: egx-live-stream
 
-# Trading days only: Sunday to Thursday, 09:20-15:00 Cairo in one job.
-# The window is 5h40m, which leaves real margin under the 6-hour cap that
-# GitHub puts on a hosted job, so the session is never split and the stream
-# is never broken in the middle.
+# Trading days only: Sunday to Thursday, 08:40-14:38 Cairo in one job.
+# The window is 5h58m, inside the 6-hour cap that GitHub puts on a hosted job,
+# so the session is never split and the stream is never broken in the middle.
 
 on:
   schedule:
-    - cron: "55 6 * * 0-4"
+    - cron: "35 6 * * 0-4"
   workflow_dispatch:
     inputs:
       start:
         description: "Start time, HHMM Cairo"
         required: false
-        default: "0900"
+        default: "0840"
       end:
         description: "End time, HHMM Cairo"
         required: false
-        default: "1450"
+        default: "1438"
 
 permissions:
   contents: read
@@ -94,6 +93,6 @@ jobs:
         if: steps.dup.outputs.skip != 'true'
         env:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
-          START_HHMM: ${{ inputs.start || '0900' }}
-          END_HHMM: ${{ inputs.end || '1450' }}
+          START_HHMM: ${{ inputs.start || '0840' }}
+          END_HHMM: ${{ inputs.end || '1438' }}
         run: bash run.sh
