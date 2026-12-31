@@ -135,15 +135,17 @@ function isOpen(){
     return m>=570&&m<870||true;}catch(e){return false;}
 }
 var ABQ={}, TICK=4000;
-var DEFV=['307.00','+14.81%','312.69','305.00','37,614,141','306.50','307.00','37,614,141','73,015,448'];
-var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','القيمة'];
-var CLS=['nm','v last','v chg','v','v','v bidq','v bid','v ask','v askq','v valq'];
+var DEFV=['307.00','+14.81%','312.69','305.00','37,614,141','306.50','307.00','37,614,141','73,015,448','—'];
+var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','القيمة','الأسهم'];
+var CLS=['nm','v last','v chg','v','v','v bidq','v bid','v ask','v askq','v valq','v'];
 function shortName(s){return String(s||'').replace(/\([^)]*\)/g,' ').replace(/شركة /g,'').replace(/\s*[-–]\s*/g,' ').replace(/\s+/g,' ').trim();}
 function dpOf(q){var p=q&&q.px;return (p!=null&&isFinite(p)&&Math.abs(p)<1)?3:2;}
 function px2(v,dp){if(v==null||!isFinite(v))return '—';return Number(v).toFixed(dp);}
 function cellVals(q){var dp=dpOf(q);
   var sym=q&&q.s, vv=(sym&&VALS[sym]!=null)?VALS[sym]:q.val;
-  return [px2(q.px,dp),pct(q.chg),px2(q.hi,dp),px2(q.lo,dp),vol(q.tb),px2(q.b,dp),px2(q.a,dp),vol(q.ta),valFmt(vv)];}
+  var sh='—';
+  if(q&&q.px>0&&vv!=null&&isFinite(vv)&&vv>0) sh=vol(vv/q.px);
+  return [px2(q.px,dp),pct(q.chg),px2(q.hi,dp),px2(q.lo,dp),vol(q.tb),px2(q.b,dp),px2(q.a,dp),vol(q.ta),valFmt(vv),sh];}
 var meas=document.createElement('canvas').getContext('2d');
 function tw(txt,fs,w,fam){meas.font=(w||400)+' '+fs+'px '+(fam==='num'?'NumC,':'')+'AlexAr,sans-serif';return meas.measureText(txt).width;}
 var NB=(location.search.match(/[?&]nb=(\d)/)||[])[1];var NC=(location.search.match(/[?&]nc=(\d+)/)||[])[1];var NCOL=TVMODE?(NC?Math.max(2,Math.min(10,parseInt(NC,10))):3):(NB?Math.max(2,Math.min(4,parseInt(NB,10))):3);
@@ -181,12 +183,20 @@ function layout(){
     if(tot+maxN*fs+4<=blkW){best={fs:fs,vfs:vfs,w:w,tot:tot,hfs:hfs};break;}
   }
   if(!best){var w9=[0,0,0,0,0,0,0,0,0];for(var k9=0;k9<9;k9++){w9[k9]=tw(LAB[k9+1],4,700,'name')+3;}best={fs:3.2,vfs:2.9,w:w9,tot:w9.reduce(function(a,b){return a+b},0),hfs:3.4};}
-  var mlen=[0,0,0,0,0,0,0,0,0];
-  for(var km=0;km<9;km++){ for(var im=0;im<vals.length;im++){ var Lm=String(vals[im][km]).length; if(Lm>mlen[km])mlen[km]=Lm; } }
+  var mlen=[0,0,0,0,0,0,0,0,0,0];
+  for(var km=0;km<10;km++){ for(var im=0;im<vals.length;im++){ var Lm=String(vals[im][km]).length; if(Lm>mlen[km])mlen[km]=Lm; } }
   var fs=best.fs, w=best.w, numTot=best.tot, hfs=best.hfs;
-  var nameW=Math.max(22,blkW-numTot);
-  var nfs=Math.min(fs*1.22,rowH*0.95,(nameW-4)/maxN);
-  return {fs:fs,vfs:(best.vfs||fs*0.85),w:w,hfs:hfs,nameW:nameW,nfs:nfs,rowH:rowH,per:per,counts:counts,offs:offs,availH:availH,availW:availW,blkW:blkW,maxN:maxN,mlen:mlen,
+  var nameW0=Math.max(22,blkW-numTot);
+  var nfs=Math.min(fs*1.22,rowH*0.95,(nameW0-4)/maxN);
+  // «الأسهم» column: its width comes from the unused space inside the name column
+  // first, then from the name column itself. No font size changes.
+  var vfsB=(best.vfs||fs*0.85);
+  var wSh=tw(LAB[10],hfs,700,'name')+3;
+  for(var is=0;is<vals.length;is++){var xs=tw(vals[is][9],vfsB,NUMW,'num')+3;if(xs>wSh)wSh=xs;}
+  var free=Math.max(0,nameW0-maxN*nfs);
+  var nameW=Math.max(22,nameW0-Math.max(0,wSh-free));
+  w=w.concat([wSh]);
+  return {fs:fs,vfs:vfsB,w:w,hfs:hfs,nameW:nameW,nfs:nfs,rowH:rowH,per:per,counts:counts,offs:offs,availH:availH,availW:availW,blkW:blkW,maxN:maxN,mlen:mlen,
           tpl:nameW.toFixed(1)+'px '+w.map(function(x){return x.toFixed(1)+'px'}).join(' ')};
 }
 function build(){
@@ -198,13 +208,13 @@ function build(){
     var part=ROWS.slice(LAY.offs[c],LAY.offs[c]+LAY.counts[c]); if(!part.length)break;
     var rHc=LAY.availH/(part.length+1);
     h+='<div class="blk" style="grid-template-columns:'+LAY.tpl+';grid-auto-rows:'+rHc.toFixed(2)+'px">';
-    for(var k=0;k<10;k++){h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+LAY.hfs.toFixed(2)+'px">'+LAB[k]+'</div>';}
+    for(var k=0;k<11;k++){h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+LAY.hfs.toFixed(2)+'px">'+LAB[k]+'</div>';}
     for(var i=0;i<part.length;i++){
       var s=part[i], q=LAST[s.t], v=q?cellVals(q):['','','','','','','','',''];
       var chg=(!q||q.chg==null)?'':(q.chg>0?' up':(q.chg<0?' dn':''));
       var alt=i%2?';background:rgba(255,255,255,.018)':'';
       h+='<div class="c nm" style="font-size:'+LAY.nfs.toFixed(2)+'px'+alt+'"><span class="nt">'+esc(s.sh||shortName(s.ar||s.t))+'</span></div>';
-      for(var k2=0;k2<9;k2++){
+      for(var k2=0;k2<10;k2++){
         var cc=CLS[k2+1]+(k2===1?chg:'');
         h+='<div class="c '+cc+'" style="font-size:'+(k2===8?LAY.vfs:LAY.fs).toFixed(2)+'px'+alt+'">'+v[k2]+'</div>';
       }
@@ -218,10 +228,10 @@ function build(){
   for(var c2=0;c2<blocks.length;c2++){
     var kids=blocks[c2].children;
     for(var r=0;r<LAY.counts[c2];r++){
-      var base=10+r*10;
-      if(base+9>=kids.length) break;
+      var base=11+r*11;
+      if(base+10>=kids.length) break;
       var cells=[];
-      for(var k3=0;k3<9;k3++) cells.push(kids[base+1+k3]);
+      for(var k3=0;k3<10;k3++) cells.push(kids[base+1+k3]);
       var s3=ROWS[LAY.offs[c2]+r];
       var rec3={t:s3.t,cells:cells,chgEl:cells[1],cls:cells[1].className,last:cells.map(function(e){return e.textContent})};
       CELLS.push(rec3); BY[s3.t]=rec3;
@@ -312,7 +322,7 @@ function paint(rows){
     var rec=BY[sp];
     if(rec){
       var v=cellVals(mm), ml=LAY?LAY.mlen:null;
-      for(var k=0;k<9;k++){
+      for(var k=0;k<10;k++){
         var txt=v[k], old=rec.last[k];
         if(txt===old) continue;
         if(ml&&txt.length>ml[k]) NEEDFIT=true;
@@ -388,10 +398,17 @@ function paintVal(){
   for(var i=0;i<ROWS.length;i++){
     var t=ROWS[i].t, rec=BY[t]; if(!rec) continue;
     var txt=valFmt(VALS[t]), old=rec.last[8];
-    if(txt===old) continue;
-    if(LAY&&LAY.mlen&&txt.length>LAY.mlen[8]) NEEDFIT=true;
-    queueOp({el:rec.cells[8],t:txt});
-    rec.last[8]=txt;
+    if(txt!==old){
+      if(LAY&&LAY.mlen&&txt.length>LAY.mlen[8]) NEEDFIT=true;
+      queueOp({el:rec.cells[8],t:txt});
+      rec.last[8]=txt;
+    }
+    var q=LAST[t], st=(q&&q.px>0&&VALS[t]>0)?vol(VALS[t]/q.px):'—';
+    if(st!==rec.last[9]){
+      if(LAY&&LAY.mlen&&st.length>LAY.mlen[9]) NEEDFIT=true;
+      queueOp({el:rec.cells[9],t:st});
+      rec.last[9]=st;
+    }
   }
 }
 function qFetch(syms){
