@@ -316,7 +316,7 @@ setInterval(function(){
   // only builds when painting is stuck, so this never fires on a closed
   // market, where nothing changes and the queue stays empty.
   var stuck=(typeof OPS!=='undefined'&&OPS.length>400);
-  if(Date.now()-LAST_OK>30000||stuck){ try{ location.reload(); }catch(e){} }
+  if(Date.now()-LAST_OK>120000||stuck){ try{ location.reload(); }catch(e){} }
 },5000);
 function paint(rows){
   for(var i=0;i<rows.length;i++){
@@ -429,7 +429,7 @@ function qFetch(syms){
     for(var i=0;i<js.length;i++){
       var rows=(js[i]&&js[i].rows)||[];
       for(var j=0;j<rows.length;j++){
-        if(rows[j]&&rows[j].s){ VALS[rows[j].s]=rows[j].val; QSEEN[rows[j].s]=1; }
+        if(rows[j]&&rows[j].s){ var vv9=rows[j].val; if(vv9!=null&&isFinite(vv9)){ VALS[rows[j].s]=vv9; QSEEN[rows[j].s]=1; } }
       }
     }
   });
