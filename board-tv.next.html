@@ -144,13 +144,18 @@ function px2(v,dp){if(v==null||!isFinite(v))return '—';return Number(v).toFixe
 function cellVals(q){var dp=dpOf(q);
   var sym=q&&q.s, vv=(sym&&VALS[sym]!=null)?VALS[sym]:q.val;
   var sh='—';
-  if(q&&q.px>0&&vv!=null&&isFinite(vv)&&vv>0) sh=vol(vv/q.px);
+  var sv=(sym&&SHARES[sym]!=null)?SHARES[sym]:null;
+  if(sv!=null&&isFinite(sv)) sh=vol(sv);
+  else if(q&&q.px>0&&vv!=null&&isFinite(vv)&&vv>0) sh=vol(vv/q.px);
   return [px2(q.px,dp),pct(q.chg),px2(q.hi,dp),px2(q.lo,dp),vol(q.tb),px2(q.b,dp),px2(q.a,dp),vol(q.ta),valFmt(vv),sh];}
 var meas=document.createElement('canvas').getContext('2d');
 function tw(txt,fs,w,fam){meas.font=(w||400)+' '+fs+'px '+(fam==='num'?'NumC,':'')+'AlexAr,sans-serif';return meas.measureText(txt).width;}
 var NB=(location.search.match(/[?&]nb=(\d)/)||[])[1];var NC=(location.search.match(/[?&]nc=(\d+)/)||[])[1];var NCOL=TVMODE?(NC?Math.max(2,Math.min(10,parseInt(NC,10))):3):(NB?Math.max(2,Math.min(4,parseInt(NB,10))):3);
 var NUMW=700, NAMEW=600;
 var CELLS=[], BY={}, LAST={}, LAY=null, LASTIDX='', TICK=900, CLOSED_TICK=12000, curTtl=900;
+var SHARES={}, SHARES_AT=0;
+function sharesPoll(){fetch('/api/shares',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.ok&&d.shares){SHARES=d.shares;SHARES_AT=Date.now();}}).catch(function(){});}
+sharesPoll();setInterval(sharesPoll,3000);
 function layout(){
   // Keep a safety inset on both sides: the captured window can sit a few
   // pixels off the screen, and without it the last name column gets clipped
@@ -403,7 +408,10 @@ function paintVal(){
       queueOp({el:rec.cells[8],t:txt});
       rec.last[8]=txt;
     }
-    var q=LAST[t], st=(q&&q.px>0&&VALS[t]>0)?vol(VALS[t]/q.px):'—';
+    var q=LAST[t], st='—';
+    var sv2=SHARES[t];
+    if(sv2!=null&&isFinite(sv2)) st=vol(sv2);
+    else if(q&&q.px>0&&VALS[t]>0) st=vol(VALS[t]/q.px);
     if(st!==rec.last[9]){
       if(LAY&&LAY.mlen&&st.length>LAY.mlen[9]) NEEDFIT=true;
       queueOp({el:rec.cells[9],t:st});

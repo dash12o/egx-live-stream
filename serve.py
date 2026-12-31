@@ -11,6 +11,7 @@ same-origin with its data.
 import http.server, socketserver, urllib.request, urllib.error, os, sys
 
 ORIGIN = 'https://egx-pulse.pages.dev'
+WORKER = 'https://egx-trades-test.anasimportant967.workers.dev'
 PORT = int(os.environ.get('PORT', '8765'))
 ROOT = os.path.dirname(os.path.abspath(__file__))
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36'
@@ -32,7 +33,10 @@ class H(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def proxy(self):
-        url = ORIGIN + self.path
+        if self.path.startswith('/api/shares') or self.path.startswith('/api/trades'):
+            url = WORKER + self.path
+        else:
+            url = ORIGIN + self.path
         req = urllib.request.Request(url, headers={'User-Agent': UA})
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
