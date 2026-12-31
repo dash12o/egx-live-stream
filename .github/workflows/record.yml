@@ -8,13 +8,13 @@ name: egx-highlight-record
 
 on:
   schedule:
-    - cron: "38 6 * * 0-4"
+    - cron: "8 7 * * 0-4"
   workflow_dispatch:
     inputs:
       minutes:
         description: "How many minutes to record"
         required: false
-        default: "356"
+        default: "352"
 
 permissions:
   contents: write
@@ -41,7 +41,7 @@ jobs:
 
       - name: Record the board and log quotes
         env:
-          MIN: ${{ inputs.minutes || '356' }}
+          MIN: ${{ inputs.minutes || '352' }}
         run: |
           set -uo pipefail
           mkdir -p out
