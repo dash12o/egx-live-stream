@@ -142,7 +142,7 @@ function shortName(s){return String(s||'').replace(/\([^)]*\)/g,' ').replace(/ش
 function dpOf(q){var p=q&&q.px;return (p!=null&&isFinite(p)&&Math.abs(p)<1)?3:2;}
 function px2(v,dp){if(v==null||!isFinite(v))return '—';return Number(v).toFixed(dp);}
 function cellVals(q){var dp=dpOf(q);
-  var sym=q&&q.s, vv=(sym&&VALS[sym]!=null)?VALS[sym]:q.val;
+  var sym=q&&q.s, vv=(sym&&VALS[sym]!=null)?VALS[sym]:((sym&&TVALS[sym]!=null)?TVALS[sym]:q.val);
   var sh='—';
   var sv=(sym&&SHARES[sym]!=null)?SHARES[sym]:null;
   if(sv!=null&&isFinite(sv)) sh=vol(sv);
@@ -153,8 +153,8 @@ function tw(txt,fs,w,fam){meas.font=(w||400)+' '+fs+'px '+(fam==='num'?'NumC,':'
 var NB=(location.search.match(/[?&]nb=(\d)/)||[])[1];var NC=(location.search.match(/[?&]nc=(\d+)/)||[])[1];var NCOL=TVMODE?(NC?Math.max(2,Math.min(10,parseInt(NC,10))):3):(NB?Math.max(2,Math.min(4,parseInt(NB,10))):3);
 var NUMW=700, NAMEW=600;
 var CELLS=[], BY={}, LAST={}, LAY=null, LASTIDX='', TICK=900, CLOSED_TICK=12000, curTtl=900;
-var SHARES={}, SHARES_AT=0;
-function sharesPoll(){fetch('/api/shares',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.ok&&d.shares){SHARES=d.shares;SHARES_AT=Date.now();}}).catch(function(){});}
+var SHARES={}, SHARES_AT=0, TVALS={};
+function sharesPoll(){fetch('/api/shares',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.ok){if(d.shares){SHARES=d.shares;} if(d.values){TVALS=d.values;} SHARES_AT=Date.now();}}).catch(function(){});}
 sharesPoll();setInterval(sharesPoll,3000);
 function layout(){
   // Keep a safety inset on both sides: the captured window can sit a few
@@ -402,7 +402,8 @@ function valOpen(){
 function paintVal(){
   for(var i=0;i<ROWS.length;i++){
     var t=ROWS[i].t, rec=BY[t]; if(!rec) continue;
-    var txt=valFmt(VALS[t]), old=rec.last[8];
+    var vvq=VALS[t]; if(vvq==null||!isFinite(vvq)) vvq=TVALS[t];
+    var txt=valFmt(vvq), old=rec.last[8];
     if(txt!==old){
       if(LAY&&LAY.mlen&&txt.length>LAY.mlen[8]) NEEDFIT=true;
       queueOp({el:rec.cells[8],t:txt});
@@ -444,7 +445,16 @@ function idxVal(k){
   }
   return {sum:sum, seen:seen, total:list.length};
 }
+function idxValSum(k){
+  var list=(k==='EGX30')?M30:(k==='EGX70')?M70:(k==='EGX100')?M100:null;
+  if(!list) return null;
+  var sum=0;
+  for(var i=0;i<list.length;i++){ var s9=list[i], v9=VALS[s9]; if(v9==null||!isFinite(v9)) v9=TVALS[s9]; if(v9==null||!isFinite(v9)) return null; sum+=v9; }
+  return sum;
+}
 function idxValText(k){
+  var tsum=idxValSum(k);
+  if(tsum!=null) return valFmt(tsum);
   var r=idxVal(k);
   if(!r||!r.seen) return '—';
   if(r.seen<r.total) return '—';
