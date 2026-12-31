@@ -1,12 +1,13 @@
 name: egx-live-stream
 
 # Trading days only: Sunday to Thursday, 08:40-14:38 Cairo in one job.
-# The window is 5h58m, inside the 6-hour cap that GitHub puts on a hosted job,
-# so the session is never split and the stream is never broken in the middle.
+# GitHub kills a hosted job 6 hours after it starts, so the job is dispatched at
+# 08:38: it waits for 08:40 to start the feed, which puts the 6-hour cap at 14:38,
+# exactly the end of the window. The session is never split.
 
 on:
   schedule:
-    - cron: "35 6 * * 0-4"
+    - cron: "38 6 * * 0-4"
   workflow_dispatch:
     inputs:
       start:
