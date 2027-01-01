@@ -137,7 +137,7 @@ function isOpen(){
 }
 var ABQ={}, TICK=4000;
 var DEFV=['307.00','+14.81%','312.69','305.00','37,614,141','306.50','307.00','37,614,141','73,015,448','—'];
-var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','القيمة','صافي التداول'];
+var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','قيمة التداول','صافي التداول'];
 var CLS=['nm','v last','v chg','v','v','v bidq','v bid','v ask','v askq','v valq','v'];
 function shortName(s){return String(s||'').replace(/\([^)]*\)/g,' ').replace(/شركة /g,'').replace(/\s*[-–]\s*/g,' ').replace(/\s+/g,' ').trim();}
 function dpOf(q){var p=q&&q.px;return (p!=null&&isFinite(p)&&Math.abs(p)<1)?3:2;}
@@ -184,7 +184,7 @@ function layout(){
     var w=[0,0,0,0,0,0,0,0,0];
     for(var k=0;k<9;k++){
       var fk=(k===8)?vfs:fs;
-      var hw=tw(LAB[k+1],hfs,700,'name')+3; if(hw>w[k])w[k]=hw;
+      var hw=tw(k===8?'القيمة':LAB[k+1],hfs,700,'name')+3; if(hw>w[k])w[k]=hw;
       for(var i=0;i<vals.length;i++){var x=tw(vals[i][k],fk,NUMW,'num')+3;if(x>w[k])w[k]=x;}
     }
     var tot=w.reduce(function(a,b){return a+b},0);
@@ -218,7 +218,7 @@ function build(){
     var part=ROWS.slice(LAY.offs[c],LAY.offs[c]+LAY.counts[c]); if(!part.length)break;
     var rHc=LAY.availH/(part.length+1);
     h+='<div class="blk" style="grid-template-columns:'+LAY.tpl+';grid-auto-rows:'+rHc.toFixed(2)+'px">';
-    for(var k=0;k<11;k++){var hf=LAY.hfs; if(k===10){var nd=tw(LAB[10],hf,700,'name'); if(nd>LAY.wSh-2) hf=hf*(LAY.wSh-2)/nd;} h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+hf.toFixed(2)+'px">'+LAB[k]+'</div>';}
+    for(var k=0;k<11;k++){var hf=LAY.hfs; if(k>=9){var cw=LAY.w[k-1]; var nd=tw(LAB[k],hf,700,'name'); if(nd>cw-2) hf=hf*(cw-2)/nd;} h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+hf.toFixed(2)+'px">'+LAB[k]+'</div>';}
     for(var i=0;i<part.length;i++){
       var s=part[i], q=LAST[s.t], v=q?cellVals(q):['','','','','','','','','',''];
       var chg=(!q||q.chg==null)?'':(q.chg>0?' up':(q.chg<0?' dn':''));
