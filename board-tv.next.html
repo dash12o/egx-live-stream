@@ -285,7 +285,8 @@ function flash(el,up,kind){
   // Both are inset box-shadows, not background colours: apply() writes the cell
   // background inline with !important, and an !important author declaration
   // beats an animation, so a background animation would never be seen.
-  // 600ms in total: full colour by 200ms, then a 400ms fade to nothing.
+  // 3000ms in total: full colour by 200ms, held, then a 600ms fade that
+  // starts at 2400ms.
   if(!el.animate) return;
   if(el._fa){ try{el._fa.cancel();}catch(e){} }
   var bar=(kind==='bar');
@@ -297,10 +298,10 @@ function flash(el,up,kind){
   // (measured 0.27 instead of 0.34, and spent by 300ms).
   el._fa=el.animate([
     {boxShadow:clear,offset:0,easing:'ease-in'},
-    {boxShadow:full,offset:0.33},
-    {boxShadow:full,offset:0.53,easing:'ease-out'},
+    {boxShadow:full,offset:0.0667},
+    {boxShadow:full,offset:0.8,easing:'ease-out'},
     {boxShadow:clear,offset:1}
-  ],{duration:600,easing:'linear'});
+  ],{duration:3000,easing:'linear'});
 }
 // A changed number settles instead of snapping: a short opacity fade on the
 // cell itself. No transform, so nothing can shift or jitter the row.
