@@ -157,7 +157,7 @@ var NB=(location.search.match(/[?&]nb=(\d)/)||[])[1];var NC=(location.search.mat
 var NUMW=700, NAMEW=600;
 var CELLS=[], BY={}, LAST={}, LAY=null, LASTIDX='', TICK=900, CLOSED_TICK=12000, curTtl=900;
 var SHARES={}, SHARES_AT=0, TVALS={}, BUYS={}, SELLS={};
-function sharesPoll(){fetch('/api/shares',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.ok){if(d.shares){SHARES=d.shares;} if(d.values){TVALS=d.values;} if(d.buys){BUYS=d.buys;} if(d.sells){SELLS=d.sells;} SHARES_AT=Date.now(); paintNet();}}).catch(function(){});}
+function sharesPoll(){fetch('https://egx-trades-test.anasimportant967.workers.dev/api/shares',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.ok){if(d.shares){SHARES=d.shares;} if(d.values){TVALS=d.values;} if(d.buys){BUYS=d.buys;} if(d.sells){SELLS=d.sells;} SHARES_AT=Date.now(); paintNet();}}).catch(function(){});}
 sharesPoll();setInterval(sharesPoll,3000);
 function layout(){
   // Keep a safety inset on both sides: the captured window can sit a few
