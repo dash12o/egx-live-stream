@@ -137,7 +137,7 @@ function isOpen(){
 }
 var ABQ={}, TICK=4000;
 var DEFV=['307.00','+14.81%','312.69','305.00','37,614,141','306.50','307.00','37,614,141','73,015,448','—'];
-var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','القيمة','صافي'];
+var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','القيمة','صافي التداول'];
 var CLS=['nm','v last','v chg','v','v','v bidq','v bid','v ask','v askq','v valq','v'];
 function shortName(s){return String(s||'').replace(/\([^)]*\)/g,' ').replace(/شركة /g,'').replace(/\s*[-–]\s*/g,' ').replace(/\s+/g,' ').trim();}
 function dpOf(q){var p=q&&q.px;return (p!=null&&isFinite(p)&&Math.abs(p)<1)?3:2;}
@@ -201,12 +201,12 @@ function layout(){
   // padding), which lands on the same 73.2px the shares column had, so the name
   // column does not shrink and no number is cut. No font size changes.
   var vfsB=(best.vfs||fs*0.85);
-  var wSh=tw(LAB[10],hfs,700,'name')+3;
+  var wSh=tw('صافي',hfs,700,'name')+3;
   for(var is=0;is<vals.length;is++){var xs=tw(vals[is][9],fs,NUMW,'num')+1.6;if(xs>wSh)wSh=xs;}
   var free=Math.max(0,nameW0-maxN*nfs);
   var nameW=Math.max(22,nameW0-Math.max(0,wSh-free));
   w=w.concat([wSh]);
-  return {fs:fs,vfs:vfsB,w:w,hfs:hfs,nameW:nameW,nfs:nfs,rowH:rowH,per:per,counts:counts,offs:offs,availH:availH,availW:availW,blkW:blkW,maxN:maxN,mlen:mlen,
+  return {fs:fs,vfs:vfsB,w:w,wSh:wSh,hfs:hfs,nameW:nameW,nfs:nfs,rowH:rowH,per:per,counts:counts,offs:offs,availH:availH,availW:availW,blkW:blkW,maxN:maxN,mlen:mlen,
           tpl:nameW.toFixed(1)+'px '+w.map(function(x){return x.toFixed(1)+'px'}).join(' ')};
 }
 function build(){
@@ -218,7 +218,7 @@ function build(){
     var part=ROWS.slice(LAY.offs[c],LAY.offs[c]+LAY.counts[c]); if(!part.length)break;
     var rHc=LAY.availH/(part.length+1);
     h+='<div class="blk" style="grid-template-columns:'+LAY.tpl+';grid-auto-rows:'+rHc.toFixed(2)+'px">';
-    for(var k=0;k<11;k++){h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+LAY.hfs.toFixed(2)+'px">'+LAB[k]+'</div>';}
+    for(var k=0;k<11;k++){var hf=LAY.hfs; if(k===10){var nd=tw(LAB[10],hf,700,'name'); if(nd>LAY.wSh-2) hf=hf*(LAY.wSh-2)/nd;} h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+hf.toFixed(2)+'px">'+LAB[k]+'</div>';}
     for(var i=0;i<part.length;i++){
       var s=part[i], q=LAST[s.t], v=q?cellVals(q):['','','','','','','','','',''];
       var chg=(!q||q.chg==null)?'':(q.chg>0?' up':(q.chg<0?' dn':''));
