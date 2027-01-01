@@ -579,14 +579,23 @@ function qPoll(){
     setTimeout(qPoll, valOpen()?QMS_OPEN:QMS_CLOSED);
   }).catch(function(){ setTimeout(qPoll, 5000); });
 }
-var V=0, RETRY=0, TICKMS=700;
+var V=0, RETRY=0, TICKMS=700, INFLIGHT=false, VAPPLIED=0;
+// One request in flight at a time, and the next one is timed from the moment the
+// last one started, not from when it came back: a slow answer (the origin takes
+// 1.1-1.3s when it refetches upstream) no longer pushes the whole cycle out.
+// A response whose version is older than what is already on screen is dropped
+// instead of being painted over newer numbers.
 function poll(){
+  if(INFLIGHT) return;
+  INFLIGHT=true;
+  var started=Date.now();
   var syms=ROWS.map(function(r){return r.t}), CH=150, parts=[];
   for(var i=0;i<syms.length;i+=CH) parts.push(syms.slice(i,i+CH));
   Promise.all(parts.map(function(p){
     return fetch('/api/tick?symbols='+encodeURIComponent(p.join(','))+'&idx=1&v='+V,{cache:'no-store'})
       .then(function(r){ if(!r.ok) throw 0; return r.json(); });
   })).then(function(js){
+    INFLIGHT=false;
     var rows=[], idx=null, vs=[], ttl=900;
     for(var i=0;i<js.length;i++){
       var j=js[i];
@@ -596,16 +605,51 @@ function poll(){
       if(j.v) vs.push(j.v);
       if(j.ttl) ttl=j.ttl;
     }
-    if(rows.length) paint(rows);
-    if(idx) paintIdx(idx);
-    if(vs.length) V=Math.min.apply(null,vs);
+    var vmin=vs.length?Math.min.apply(null,vs):0;
+    var first=(!VAPPLIED);
     LAST_OK=Date.now(); curTtl=ttl||900; RETRY=0;
-    setTimeout(poll, isOpen()?Math.max(TICKMS,curTtl):CLOSED_TICK);
+    if(!vmin||vmin>=VAPPLIED){
+      if(vmin) VAPPLIED=vmin;
+      if(rows.length){ if(first) paint(rows); else spreadPaint(rows); }
+      if(idx) paintIdx(idx);
+    }
+    if(vs.length) V=Math.min.apply(null,vs);
+    var wait=isOpen()?Math.max(TICKMS,curTtl):CLOSED_TICK;
+    wait=Math.max(0,wait-(Date.now()-started));
+    setTimeout(poll, wait);
   })
   .catch(function(){
+    INFLIGHT=false;
     RETRY=Math.min(RETRY+1,4);
     setTimeout(poll, Math.min(12000,1000*Math.pow(2,RETRY)));
   });
+}
+// Everything that changed inside one snapshot used to land in the same frame, so
+// the whole board jumped together. Now the changed rows are handed to paint() in
+// small groups across the poll interval, so each stock lands on its own. Values
+// are the same and no cell is touched unless its own value changed; the spread
+// only decides when, and never runs longer than one interval.
+var SPRD=[], SPRT=null, SPRGAP=50, SPRWIN=600;
+function spreadPaint(rows){
+  if(SPRT){ clearTimeout(SPRT); SPRT=null; }
+  // A new snapshot never drops a group still waiting to be painted: whatever is
+  // left goes out at once, then the new rows start their own spread.
+  while(SPRD.length){ var c0=SPRD.shift(); if(c0) paint(c0); }
+  var win=Math.max(200,Math.min(SPRWIN,curTtl||SPRWIN));
+  var slots=Math.max(1,Math.round(win/SPRGAP));
+  var per=Math.max(1,Math.ceil(rows.length/slots));
+  for(var i=0;i<rows.length;i+=per) SPRD.push(rows.slice(i,i+per));
+  var head=SPRD.shift();
+  if(head) paint(head);
+  spreadStep();
+}
+function spreadStep(){
+  if(!SPRD.length){ SPRT=null; return; }
+  SPRT=setTimeout(function(){
+    var chunk=SPRD.shift();
+    if(chunk) paint(chunk);
+    spreadStep();
+  }, SPRGAP);
 }
 function depthSweep(){
   var syms=ROWS.map(function(r){return r.t}), parts=[], SL=150;
@@ -614,8 +658,8 @@ function depthSweep(){
     return fetch('/api/live?symbols='+encodeURIComponent(p.join(',')),{cache:'no-store'})
       .then(function(r){ if(!r.ok) return null; return r.json(); }).catch(function(){ return null; });
   })).then(function(res){
-    for(var i=0;i<res.length;i++){ var j=res[i]; if(j&&j.rows&&j.rows.length) paint(j.rows); }
-    setTimeout(depthSweep, isOpen()?800:5000);
+    for(var i=0;i<res.length;i++){ var j=res[i]; if(j&&j.rows&&j.rows.length) spreadPaint(j.rows); }
+    setTimeout(depthSweep, isOpen()?2000:5000);
   }).catch(function(){ setTimeout(depthSweep, 6000); });
 }
 function dbg(){}
