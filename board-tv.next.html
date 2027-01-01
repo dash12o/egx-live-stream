@@ -30,6 +30,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 .c.nm{justify-content:flex-start;direction:rtl;text-align:right;padding-right:2px}
 .c.nm .nt{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c.v{justify-content:flex-end;direction:ltr;font-family:NumC,AlexAr,sans-serif}
+.c.net{padding:0;background-repeat:no-repeat;background-size:100% 3.5px;background-position:left bottom}
 .c.last{color:#fff;font-weight:700}
 .c.up{color:var(--up)}.c.dn{color:var(--dn)}
 .c.bid{color:var(--up)}.c.bidq{color:#9CC9A8;font-weight:600}
@@ -136,25 +137,27 @@ function isOpen(){
 }
 var ABQ={}, TICK=4000;
 var DEFV=['307.00','+14.81%','312.69','305.00','37,614,141','306.50','307.00','37,614,141','73,015,448','—'];
-var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','القيمة','الأسهم'];
+var LAB=['الاسم','آخر','التغير','أعلى','أدنى','إج طلب','الطلب','العرض','إج عرض','القيمة','صافي'];
 var CLS=['nm','v last','v chg','v','v','v bidq','v bid','v ask','v askq','v valq','v'];
 function shortName(s){return String(s||'').replace(/\([^)]*\)/g,' ').replace(/شركة /g,'').replace(/\s*[-–]\s*/g,' ').replace(/\s+/g,' ').trim();}
 function dpOf(q){var p=q&&q.px;return (p!=null&&isFinite(p)&&Math.abs(p)<1)?3:2;}
 function px2(v,dp){if(v==null||!isFinite(v))return '—';return Number(v).toFixed(dp);}
+// «صافي السيولة»: session buy value minus session sell value, in pounds, in
+// full digits (no M/K) with thousands separators.
+function netOf(sym){var b=BUYS[sym],s=SELLS[sym];if(b==null||s==null||!isFinite(b)||!isFinite(s))return null;return b-s;}
+function netFmt(v){if(v==null||!isFinite(v))return '—';var a=Math.round(Math.abs(v)).toLocaleString('en-US');return (v>0?'+':(v<0?'−':''))+a;}
+function buyPct(sym){var b=BUYS[sym],s=SELLS[sym];if(b==null||s==null||!isFinite(b)||!isFinite(s))return null;var t=b+s;return t>0?b/t:null;}
+function barBg(sym){var p=buyPct(sym);if(p==null)return '';var g=Math.round(Math.max(0,Math.min(1,p))*100);return 'background-image:linear-gradient(to left, rgba(0,230,118,.95) 0 '+g+'%, rgba(255,23,68,.95) '+g+'% 100%)';}
 function cellVals(q){var dp=dpOf(q);
   var sym=q&&q.s, vv=(sym&&VALS[sym]!=null)?VALS[sym]:((sym&&TVALS[sym]!=null)?TVALS[sym]:q.val);
-  var sh='—';
-  var sv=(sym&&SHARES[sym]!=null)?SHARES[sym]:null;
-  if(sv!=null&&isFinite(sv)) sh=vol(sv);
-  else if(q&&q.px>0&&vv!=null&&isFinite(vv)&&vv>0) sh=vol(vv/q.px);
-  return [px2(q.px,dp),pct(q.chg),px2(q.hi,dp),px2(q.lo,dp),vol(q.tb),px2(q.b,dp),px2(q.a,dp),vol(q.ta),valFmt(vv),sh];}
+  return [px2(q.px,dp),pct(q.chg),px2(q.hi,dp),px2(q.lo,dp),vol(q.tb),px2(q.b,dp),px2(q.a,dp),vol(q.ta),valFmt(vv),netFmt(sym?netOf(sym):null)];}
 var meas=document.createElement('canvas').getContext('2d');
 function tw(txt,fs,w,fam){meas.font=(w||400)+' '+fs+'px '+(fam==='num'?'NumC,':'')+'AlexAr,sans-serif';return meas.measureText(txt).width;}
 var NB=(location.search.match(/[?&]nb=(\d)/)||[])[1];var NC=(location.search.match(/[?&]nc=(\d+)/)||[])[1];var NCOL=TVMODE?(NC?Math.max(2,Math.min(10,parseInt(NC,10))):3):(NB?Math.max(2,Math.min(4,parseInt(NB,10))):3);
 var NUMW=700, NAMEW=600;
 var CELLS=[], BY={}, LAST={}, LAY=null, LASTIDX='', TICK=900, CLOSED_TICK=12000, curTtl=900;
-var SHARES={}, SHARES_AT=0, TVALS={};
-function sharesPoll(){fetch('/api/shares',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.ok){if(d.shares){SHARES=d.shares;} if(d.values){TVALS=d.values;} SHARES_AT=Date.now();}}).catch(function(){});}
+var SHARES={}, SHARES_AT=0, TVALS={}, BUYS={}, SELLS={};
+function sharesPoll(){fetch('/api/shares',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.ok){if(d.shares){SHARES=d.shares;} if(d.values){TVALS=d.values;} if(d.buys){BUYS=d.buys;} if(d.sells){SELLS=d.sells;} SHARES_AT=Date.now(); paintNet();}}).catch(function(){});}
 sharesPoll();setInterval(sharesPoll,3000);
 function layout(){
   // Keep a safety inset on both sides: the captured window can sit a few
@@ -193,11 +196,13 @@ function layout(){
   var fs=best.fs, w=best.w, numTot=best.tot, hfs=best.hfs;
   var nameW0=Math.max(22,blkW-numTot);
   var nfs=Math.min(fs*1.22,rowH*0.95,(nameW0-4)/maxN);
-  // «الأسهم» column: its width comes from the unused space inside the name column
-  // first, then from the name column itself. No font size changes.
+  // «صافي» column: same place and same width as the old «الأسهم» column. Width =
+  // the widest full number plus 1.6px of air (the cell itself carries no
+  // padding), which lands on the same 73.2px the shares column had, so the name
+  // column does not shrink and no number is cut. No font size changes.
   var vfsB=(best.vfs||fs*0.85);
   var wSh=tw(LAB[10],hfs,700,'name')+3;
-  for(var is=0;is<vals.length;is++){var xs=tw(vals[is][9],vfsB,NUMW,'num')+3;if(xs>wSh)wSh=xs;}
+  for(var is=0;is<vals.length;is++){var xs=tw(vals[is][9],fs,NUMW,'num')+1.6;if(xs>wSh)wSh=xs;}
   var free=Math.max(0,nameW0-maxN*nfs);
   var nameW=Math.max(22,nameW0-Math.max(0,wSh-free));
   w=w.concat([wSh]);
@@ -215,14 +220,19 @@ function build(){
     h+='<div class="blk" style="grid-template-columns:'+LAY.tpl+';grid-auto-rows:'+rHc.toFixed(2)+'px">';
     for(var k=0;k<11;k++){h+='<div class="c h'+(k===0?' nm':' v')+'" style="font-size:'+LAY.hfs.toFixed(2)+'px">'+LAB[k]+'</div>';}
     for(var i=0;i<part.length;i++){
-      var s=part[i], q=LAST[s.t], v=q?cellVals(q):['','','','','','','','',''];
+      var s=part[i], q=LAST[s.t], v=q?cellVals(q):['','','','','','','','','',''];
       var chg=(!q||q.chg==null)?'':(q.chg>0?' up':(q.chg<0?' dn':''));
       var alt=i%2?';background:rgba(255,255,255,.018)':'';
       h+='<div class="c nm" style="font-size:'+LAY.nfs.toFixed(2)+'px'+alt+'"><span class="nt">'+esc(s.sh||shortName(s.ar||s.t))+'</span></div>';
-      for(var k2=0;k2<10;k2++){
+      for(var k2=0;k2<9;k2++){
         var cc=CLS[k2+1]+(k2===1?chg:'');
         h+='<div class="c '+cc+'" style="font-size:'+(k2===8?LAY.vfs:LAY.fs).toFixed(2)+'px'+alt+'">'+v[k2]+'</div>';
       }
+      // «صافي»: the full number, coloured by direction, with a 3.5px bar under it
+      // showing the buy share of the session.
+      var nv=netOf(s.t), ncls='v net'+(nv>0?' up':(nv<0?' dn':''));
+      var nalt=i%2?'background-color:rgba(255,255,255,.018);':'';
+      h+='<div class="c '+ncls+'" style="font-size:'+LAY.fs.toFixed(2)+'px;'+nalt+barBg(s.t)+'">'+v[9]+'</div>';
     }
     h+='</div>';
   }
@@ -289,6 +299,7 @@ function flushOps(){
       if(had!==o.t){ o.el.textContent=o.t; if(had) settle(o.el); }
     }
     if(o.c!==undefined) o.el.className=o.c;
+    if(o.bg!==undefined) o.el.style.backgroundImage=o.bg;
     if(o.f!==undefined) flash(o.el,o.f,o.k);
   }
   if(NEEDFIT&&!FITTING){ NEEDFIT=false; FITTING=true; build(); setTimeout(function(){FITTING=false},300); }
@@ -335,6 +346,9 @@ function paint(rows){
           var a=parseFloat(String(old).replace(/,/g,'')), b=parseFloat(String(txt).replace(/,/g,''));
           if(isFinite(a)&&isFinite(b)&&a!==b) queueOp({el:rec.cells[k],t:txt,f:b>a});
           else queueOp({el:rec.cells[k],t:txt});
+        } else if(k===9){
+          var nv2=netOf(sp);
+          queueOp({el:rec.cells[k],t:txt,c:'c v net'+(nv2>0?' up':(nv2<0?' dn':'')),bg:barBg(sp)});
         } else if((k===5||k===6)&&old&&txt){
           // Best bid (k=5) and best ask (k=6). These move on almost every tick,
           // so the flash only fires on a move worth looking at (two ticks, or
@@ -409,15 +423,23 @@ function paintVal(){
       queueOp({el:rec.cells[8],t:txt});
       rec.last[8]=txt;
     }
-    var q=LAST[t], st='—';
-    var sv2=SHARES[t];
-    if(sv2!=null&&isFinite(sv2)) st=vol(sv2);
-    else if(q&&q.px>0&&VALS[t]>0) st=vol(VALS[t]/q.px);
+    var nv=netOf(t), st=netFmt(nv);
     if(st!==rec.last[9]){
       if(LAY&&LAY.mlen&&st.length>LAY.mlen[9]) NEEDFIT=true;
-      queueOp({el:rec.cells[9],t:st});
+      queueOp({el:rec.cells[9],t:st,c:'c v net'+(nv>0?' up':(nv<0?' dn':'')),bg:barBg(t)});
       rec.last[9]=st;
     }
+  }
+}
+// The net column rides the /api/shares poll: one full number per stock.
+function paintNet(){
+  for(var i=0;i<ROWS.length;i++){
+    var t=ROWS[i].t, rec=BY[t]; if(!rec||!rec.cells[9]) continue;
+    var nv=netOf(t), st=netFmt(nv);
+    if(st===rec.last[9]) continue;
+    if(LAY&&LAY.mlen&&st.length>LAY.mlen[9]) NEEDFIT=true;
+    queueOp({el:rec.cells[9],t:st,c:'c v net'+(nv>0?' up':(nv<0?' dn':'')),bg:barBg(t)});
+    rec.last[9]=st;
   }
 }
 function qFetch(syms){
