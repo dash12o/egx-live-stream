@@ -285,8 +285,10 @@ function flash(el,up,kind){
   // Both are inset box-shadows, not background colours: apply() writes the cell
   // background inline with !important, and an !important author declaration
   // beats an animation, so a background animation would never be seen.
-  // 3000ms in total: full colour by 200ms, held, then a 600ms fade that
-  // starts at 2400ms.
+  // 3000ms in total, and a hard cut at both ends: full colour the instant the
+  // tick lands, held for three seconds, then gone instantly. No fade in, no
+  // fade out - steps(1,end) holds the keyframe value and jumps at the end of
+  // the segment, so nothing ramps in between.
   if(!el.animate) return;
   if(el._fa){ try{el._fa.cancel();}catch(e){} }
   var bar=(kind==='bar');
@@ -297,9 +299,7 @@ function flash(el,up,kind){
   // ease-out warps the whole timeline and the peak never reaches its colour
   // (measured 0.27 instead of 0.34, and spent by 300ms).
   el._fa=el.animate([
-    {boxShadow:clear,offset:0,easing:'ease-in'},
-    {boxShadow:full,offset:0.0667},
-    {boxShadow:full,offset:0.8,easing:'ease-out'},
+    {boxShadow:full,offset:0,easing:'steps(1,end)'},
     {boxShadow:clear,offset:1}
   ],{duration:3000,easing:'linear'});
 }
