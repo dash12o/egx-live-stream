@@ -111,8 +111,29 @@ html,body{background:#E0E0DA!important;color:#111418!important}
 .h,.c.h{border-bottom:2px solid #B4BCC6!important;border-left:1px solid #C9CED6!important}
 .blk{border-left:2px solid #B4BCC6!important}
 </style>
+<style>
+/* Session alert card: fires when a stock crosses +5/+10/-5/-10 in the day,
+   once per stock per level per session. Absolute, so it never touches layout. */
+.alertcard{position:absolute;left:480px;top:44px;width:960px;height:250px;box-sizing:border-box;
+  display:none;align-items:center;justify-content:space-between;padding:0 44px 0 40px;
+  background:#0B0F14;border:3px solid #00E676;border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.45);
+  font-family:AlexAr,sans-serif;direction:rtl;overflow:hidden;z-index:60;opacity:0;
+  transition:opacity .25s ease;pointer-events:none}
+.alertcard .accent{position:absolute;left:0;top:0;width:10px;height:100%;background:#00E676}
+.alertcard .ar{display:flex;flex-direction:column;gap:10px}
+.alertcard .nm{font-size:54px;font-weight:700;color:#F7FAFC;line-height:62px;letter-spacing:-.5px}
+.alertcard .lv{display:flex;align-items:center;gap:10px;font-size:19px;color:#00E676;line-height:24px}
+.alertcard .dot{width:12px;height:12px;border-radius:50%;background:#00E676;box-shadow:0 0 12px rgba(0,230,118,.9)}
+.alertcard .al{display:flex;flex-direction:column;align-items:flex-end;gap:2px;direction:ltr}
+.alertcard .pct{font-family:NumC,monospace;font-size:104px;font-weight:700;color:#00E676;line-height:104px;letter-spacing:-2px}
+.alertcard .px{font-family:NumC,monospace;font-size:46px;color:#E9EEF2;line-height:50px}
+</style>
 </head>
 <body>
+<div id="alertcard" class="alertcard" aria-hidden="true"><span class="accent"></span>
+  <div class="ar"><div class="nm"></div><div class="lv"><span class="dot"></span><span class="lvtext"></span></div></div>
+  <div class="al"><div class="pct"></div><div class="px"></div></div>
+</div>
 <div id="app">
   <div class="bar" id="bar"><b>EGX Pulse</b><span class="cta">لايك واشتراك عشان نستمر</span></div>
   <div class="cols" id="cols"></div>
@@ -329,6 +350,48 @@ setInterval(function(){
   var stuck=(typeof OPS!=='undefined'&&OPS.length>400);
   if(Date.now()-LAST_OK>120000||stuck){ try{ location.reload(); }catch(e){} }
 },5000);
+// ---- session alerts: a stock crossing +5 / +10 / -5 / -10 ----------------
+// One card per stock per level per session, queued one at a time. The card is
+// absolutely positioned and only toggles its own opacity/display, so nothing
+// on the board's layout, columns or polling changes.
+var ALERT_LEVELS=[5,10,-5,-10], ALERT_SEEN={}, ALERT_Q=[], ALERT_BUSY=false;
+var ALERT_MS=4500, ALERT_GAP=400;
+function alertDay(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date())}catch(e){return String(new Date().getDate())}}
+function alertLoad(){try{ALERT_SEEN=JSON.parse(sessionStorage.getItem('egxAlerts:'+alertDay())||'{}')||{}}catch(e){ALERT_SEEN={}}}
+function alertSave(){try{sessionStorage.setItem('egxAlerts:'+alertDay(),JSON.stringify(ALERT_SEEN))}catch(e){}}
+function alertName(sp){for(var i=0;i<ROWS.length;i++){if(ROWS[i].t===sp)return ROWS[i].sh||shortName(ROWS[i].ar||ROWS[i].t)}return sp}
+function alertCheck(sp,q){
+  if(!q||q.chg==null||!isFinite(q.chg))return;
+  for(var i=0;i<ALERT_LEVELS.length;i++){
+    var lv=ALERT_LEVELS[i], hit=(lv>0)?(q.chg>=lv):(q.chg<=lv);
+    if(!hit)continue;
+    var k=sp+':'+lv;
+    if(ALERT_SEEN[k])continue;
+    ALERT_SEEN[k]=1; alertSave();
+    ALERT_Q.push({name:alertName(sp),chg:q.chg,px:px2(q.px,dpOf(q)),lv:lv});
+  }
+}
+function alertShow(){
+  if(ALERT_BUSY||!ALERT_Q.length)return;
+  var el=document.getElementById('alertcard');
+  if(!el)return;
+  var a=ALERT_Q.shift(); ALERT_BUSY=true;
+  var up=a.lv>0, col=up?'#00E676':'#FF1744';
+  el.style.borderColor=col;
+  el.querySelector('.accent').style.background=col;
+  el.querySelector('.nm').textContent=a.name;
+  var pc=el.querySelector('.pct'); pc.style.color=col; pc.textContent=(a.chg>0?'+':'')+Number(a.chg).toFixed(2)+'%';
+  el.querySelector('.px').textContent=a.px;
+  var lt=el.querySelector('.lvtext'); lt.style.color=col; lt.textContent='تجاوز '+(a.lv>0?'+':'')+a.lv+'% · مرة واحدة في الجلسة';
+  var dt=el.querySelector('.dot'); dt.style.background=col; dt.style.boxShadow='0 0 12px '+col;
+  el.style.display='flex';
+  requestAnimationFrame(function(){el.style.opacity='1'});
+  setTimeout(function(){
+    el.style.opacity='0';
+    setTimeout(function(){el.style.display='none';ALERT_BUSY=false;setTimeout(alertShow,ALERT_GAP)},260);
+  },ALERT_MS);
+}
+alertLoad(); setInterval(alertShow,500);
 function paint(rows){
   for(var i=0;i<rows.length;i++){
     var sp=rows[i].s, pv=LAST[sp]||{}, mm={}, kk;
@@ -375,6 +438,7 @@ function paint(rows){
       if(rec.cls!==cls){ rec.cls=cls; queueOp({el:rec.chgEl,c:cls}); }
     }
     LAST[sp]=mm;
+    alertCheck(sp,mm);
   }
 }
 function paintIdx(list){
